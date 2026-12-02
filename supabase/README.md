@@ -1,0 +1,30 @@
+# Supabase schema
+
+## Migrations
+SQL files in `supabase/migrations/` are applied in filename order (`<timestamp>_<name>.sql`).
+Never edit an applied migration; add a new one. `20260101000000_schema_v1.sql` creates the
+enums, tables, helper functions (`is_staff()`, `is_admin()`), grants and RLS policies.
+All tables have RLS enabled; `anon`/`authenticated` start with no privileges and get narrow grants.
+`service_role` bypasses RLS (used by webhooks / server code for payments and service periods).
+
+## Database tests
+Tests run against a throwaway database on a plain local PostgreSQL (no Supabase needed).
+`supabase/tests/bootstrap.sql` stubs the roles, `auth.users` and `auth.uid()`; it is test-only.
+Each test file creates `test_<random>`, applies bootstrap + all migrations, and drops it afterwards.
+
+    TEST_DATABASE_URL='postgresql://postgres@localhost:54329/postgres?host=/tmp/pgtest' pnpm test:db
+
+The URL must point to a superuser connection that can `CREATE DATABASE`. Without
+`TEST_DATABASE_URL` the DB tests are skipped with a console message (`pnpm test` stays green).
+
+## Design decisions
+- **Contacts self-update:** patients and staff share the `authenticated` role, so column grants
+  cannot tell them apart. Column grants exclude `id`/`created_at`/`updated_at`, and a
+  `BEFORE UPDATE` trigger limits non-staff callers to `full_name`, `country`, `email`.
+- **Payments / service_periods updates:** enforced with column grants (`disputed`; assignment and
+  first-message columns) plus staff-only UPDATE policies. A patient's UPDATE touches 0 rows.
+- **Staff visibility of catalogue:** staff (employee and admin) can also read inactive packages/prices;
+  anon and patients see active ones only. Only admins write.
+- **Inactive staff** (`active = false`) lose all staff access (helpers check `active`).
+- **Lawyer cost** lives in `lawyer_assignments`; patients/anon have no policy, so they get zero rows.
+- Deleting contacts/periods is admin-only and fails on rows still referenced by payments/periods (no cascade).
