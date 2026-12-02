@@ -32,7 +32,7 @@ export function Field({
 }: {
   id: string;
   label: string;
-  type: "email" | "password";
+  type: "email" | "password" | "tel";
   autoComplete: string;
   defaultValue?: string;
   error?: string;
@@ -57,6 +57,7 @@ export function Field({
         aria-describedby={describedBy || undefined}
         className={inputClass}
         {...(type === "email" ? { inputMode: "email", autoCapitalize: "none", spellCheck: false } : {})}
+        {...(type === "tel" ? { inputMode: "tel", spellCheck: false } : {})}
       />
       {hint ? (
         <p id={hintId} className="text-sm text-zinc-700">

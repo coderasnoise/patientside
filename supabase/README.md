@@ -29,6 +29,9 @@ The URL must point to a superuser connection that can `CREATE DATABASE`. Without
 - **Lawyer cost** lives in `lawyer_assignments`; patients/anon have no policy, so they get zero rows.
 - Deleting contacts/periods is admin-only and fails on rows still referenced by payments/periods (no cascade).
 
+## Phone verification codes
+`20260101000100_phone_verifications.sql` adds `phone_verifications` (server only: RLS on, no policies, no grants to `anon`/`authenticated`; only `service_role` uses it). Only an HMAC of the code is stored.
+
 ## Applied to the hosted project
 
 `schema_v1` was applied to the Supabase project (eu-central-1). Checked there: RLS is enabled on all 7 public tables, and `anon` can only read `packages` and `package_prices`.
