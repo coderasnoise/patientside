@@ -4,13 +4,14 @@ import { useActionState } from "react";
 import { logIn, resendConfirmation } from "@/app/auth/actions";
 import { Field, FormMessage, buttonClass, secondaryButtonClass } from "./ui";
 
-export function LoginForm({ notice }: { notice?: string }) {
+export function LoginForm({ notice, next }: { notice?: string; next?: string }) {
   const [state, action, pending] = useActionState(logIn, undefined);
   const [resendState, resendAction, resending] = useActionState(resendConfirmation, undefined);
   return (
     <div className="flex flex-col gap-4">
       {notice ? <FormMessage kind="error">{notice}</FormMessage> : null}
       <form action={action} noValidate className="flex flex-col gap-4">
+        {next ? <input type="hidden" name="next" value={next} /> : null}
         {state?.formError ? <FormMessage kind="error">{state.formError}</FormMessage> : null}
         <Field
           id="email"

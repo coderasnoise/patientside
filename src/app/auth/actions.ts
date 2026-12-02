@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { safeNextPath } from "@/lib/auth/redirect";
 import { validateLogIn, validateSignUp, validateEmail } from "@/lib/auth/validation";
 import type { AuthFormState } from "@/app/auth/form-state";
 
@@ -77,7 +78,7 @@ export async function logIn(
   } catch {
     return { formError: GENERIC_ERROR, email };
   }
-  redirect("/account");
+  redirect(safeNextPath(text(formData, "next")));
 }
 
 export async function resendConfirmation(

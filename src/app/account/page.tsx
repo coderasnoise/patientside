@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { logOut } from "@/app/auth/actions";
-import { AuthShell, FormMessage, secondaryButtonClass } from "@/components/auth/ui";
+import { AuthShell, FormMessage, linkClass, secondaryButtonClass } from "@/components/auth/ui";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Account | Patientside" };
@@ -21,6 +22,11 @@ async function AccountDetails({ phoneVerified }: { phoneVerified: boolean }) {
       {phoneVerified ? <FormMessage kind="info">Phone verified</FormMessage> : null}
       <p className="text-base text-zinc-800">
         Signed in as <strong className="break-all">{email}</strong>
+      </p>
+      <p className="text-base text-zinc-800">
+        <Link href="/packages" className={linkClass}>
+          View packages
+        </Link>
       </p>
       <form action={logOut}>
         <button type="submit" className={secondaryButtonClass}>

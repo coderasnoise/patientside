@@ -29,6 +29,15 @@ The URL must point to a superuser connection that can `CREATE DATABASE`. Without
 - **Lawyer cost** lives in `lawyer_assignments`; patients/anon have no policy, so they get zero rows.
 - Deleting contacts/periods is admin-only and fails on rows still referenced by payments/periods (no cascade).
 
+## Sample package data (local only)
+`supabase/seed/sample_packages.sql` inserts three clearly fake `SAMPLE – ...` packages with placeholder
+GBP/EUR/TRY prices. Real contents and prices are still undecided by the business, so this file is **not a
+migration and must never be applied to production**. It is idempotent. Apply it after the migrations:
+
+    psql "$LOCAL_DATABASE_URL" -f supabase/seed/sample_packages.sql
+
+`supabase/tests/sample-packages.test.ts` loads it after the migrations and checks anon visibility.
+
 ## Phone verification codes
 `20260101000100_phone_verifications.sql` adds `phone_verifications` (server only: RLS on, no policies, no grants to `anon`/`authenticated`; only `service_role` uses it). Only an HMAC of the code is stored.
 
