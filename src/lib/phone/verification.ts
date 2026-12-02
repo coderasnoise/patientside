@@ -2,12 +2,10 @@ import "server-only";
 import { createHmac, randomInt } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireEnv } from "@/lib/env";
+import type { StartResult, VerifyResult } from "./verification-types";
 import { getSender, type WhatsAppSender } from "@/lib/whatsapp/sender";
 
 export const CODE_TTL_MS = 10 * 60 * 1000;
-export const MIN_SEND_INTERVAL_S = 60;
-export const MAX_SENDS_PER_HOUR = 5;
-const HOUR_MS = 60 * 60 * 1000;
 
 export class RateLimitError extends Error {
   readonly retryAfterSeconds: number;
@@ -27,62 +25,77 @@ export function hashCode(code: string, secret: string): string {
   return createHmac("sha256", secret).update(code).digest("hex");
 }
 
-export type RateDecision = { allowed: true } | { allowed: false; retryAfterSeconds: number };
+export type { StartResult, VerifyResult };
 
-/** Pure: decides from the send times (ms since epoch) of one user. */
-export function decideRateLimit(sentAtMs: number[], nowMs: number): RateDecision {
-  const inHour = sentAtMs.filter((t) => nowMs - t < HOUR_MS).sort((a, b) => b - a);
-  let wait = 0;
-  if (inHour.length > 0) {
-    wait = Math.max(wait, inHour[0] + MIN_SEND_INTERVAL_S * 1000 - nowMs);
-  }
-  if (inHour.length >= MAX_SENDS_PER_HOUR) {
-    // Allowed again once the oldest of the window's newest N-1 sends ages out.
-    const pivot = inHour[MAX_SENDS_PER_HOUR - 1];
-    wait = Math.max(wait, pivot + HOUR_MS - nowMs);
-  }
-  return wait > 0 ? { allowed: false, retryAfterSeconds: Math.ceil(wait / 1000) } : { allowed: true };
-}
-
-/** Storage seam so the logic can be tested with a fake. */
+/**
+ * Storage seam. Rate limiting, invalidation of earlier codes, attempt counting
+ * and contact linking all happen atomically inside Postgres
+ * (public.start_phone_code / public.verify_phone_code, service_role only).
+ */
 export interface PhoneCodeStore {
-  /** created_at (ms) of this user's codes from `sinceMs` onwards. */
-  listSendTimes(userId: string, sinceMs: number): Promise<number[]>;
-  /** Marks all unconsumed codes of the user as consumed (invalidated). */
-  invalidateUnconsumed(userId: string, nowIso: string): Promise<void>;
-  insert(row: {
-    user_id: string;
-    phone_e164: string;
-    code_hash: string;
-    expires_at: string;
-  }): Promise<void>;
+  start(args: {
+    userId: string;
+    phone: string;
+    codeHash: string;
+    expiresAt: string;
+  }): Promise<StartResult>;
+  verify(args: { userId: string; phone: string; codeHash: string }): Promise<VerifyResult>;
+  /** Invalidates a code that could not be delivered. */
+  invalidate(id: string, nowIso: string): Promise<void>;
+  /** Phone of the user's latest unconsumed code (it may be expired), if any. */
+  pendingPhone(userId: string): Promise<string | null>;
 }
 
-// Minimal structural type of the admin client used below.
 type AdminClient = ReturnType<typeof createAdminClient>;
+
+const START_STATUSES = ["sent", "rate_limited"];
+const VERIFY_STATUSES = ["ok", "no_code", "expired", "locked", "phone_in_use", "wrong"];
 
 export function supabaseStore(client: AdminClient): PhoneCodeStore {
   return {
-    async listSendTimes(userId, sinceMs) {
-      const { data, error } = await client
-        .from("phone_verifications")
-        .select("created_at")
-        .eq("user_id", userId)
-        .gte("created_at", new Date(sinceMs).toISOString());
-      if (error) throw new Error("Could not read phone verifications");
-      return (data ?? []).map((r) => Date.parse(r.created_at as string));
+    async start({ userId, phone, codeHash, expiresAt }) {
+      const { data, error } = await client.rpc("start_phone_code", {
+        p_user_id: userId,
+        p_phone: phone,
+        p_code_hash: codeHash,
+        p_expires_at: expiresAt,
+      });
+      const r = data as { status?: string } | null;
+      if (error || !r || !START_STATUSES.includes(r.status ?? "")) {
+        throw new Error("Could not start phone verification");
+      }
+      return r as StartResult;
     },
-    async invalidateUnconsumed(userId, nowIso) {
+    async verify({ userId, phone, codeHash }) {
+      const { data, error } = await client.rpc("verify_phone_code", {
+        p_user_id: userId,
+        p_phone: phone,
+        p_code_hash: codeHash,
+      });
+      const r = data as { status?: string } | null;
+      if (error || !r || !VERIFY_STATUSES.includes(r.status ?? "")) {
+        throw new Error("Could not verify phone code");
+      }
+      return r as VerifyResult;
+    },
+    async invalidate(id, nowIso) {
       const { error } = await client
         .from("phone_verifications")
         .update({ consumed_at: nowIso })
-        .eq("user_id", userId)
+        .eq("id", id)
         .is("consumed_at", null);
-      if (error) throw new Error("Could not invalidate earlier codes");
+      if (error) throw new Error("Could not invalidate code");
     },
-    async insert(row) {
-      const { error } = await client.from("phone_verifications").insert(row);
-      if (error) throw new Error("Could not store phone verification");
+    async pendingPhone(userId) {
+      const { data, error } = await client
+        .from("phone_verifications")
+        .select("phone_e164")
+        .eq("user_id", userId)
+        .is("consumed_at", null)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (error) throw new Error("Could not read phone verifications");
+      return (data?.[0]?.phone_e164 as string | undefined) ?? null;
     },
   };
 }
@@ -101,32 +114,35 @@ export async function requestPhoneCodeWith(
   phoneE164: string,
 ): Promise<void> {
   const nowMs = (deps.now ?? Date.now)();
-  const sends = await deps.store.listSendTimes(userId, nowMs - HOUR_MS);
-  const decision = decideRateLimit(sends, nowMs);
-  if (!decision.allowed) throw new RateLimitError(decision.retryAfterSeconds);
-
-  // NOTE: we deliberately do NOT check whether this number is already a
-  // verified contact of a different user: that would reveal who owns a number.
-  // Conflicts are resolved at verification time (task 2.4).
+  // NOTE: we deliberately do NOT check whether this number belongs to another
+  // user: that would reveal who owns a number. Conflicts surface at verify time.
   const code = (deps.generate ?? generateCode)();
-  const nowIso = new Date(nowMs).toISOString();
-  await deps.store.invalidateUnconsumed(userId, nowIso);
-  await deps.store.insert({
-    user_id: userId,
-    phone_e164: phoneE164,
-    code_hash: hashCode(code, deps.secret),
-    expires_at: new Date(nowMs + CODE_TTL_MS).toISOString(),
+  const result = await deps.store.start({
+    userId,
+    phone: phoneE164,
+    codeHash: hashCode(code, deps.secret),
+    expiresAt: new Date(nowMs + CODE_TTL_MS).toISOString(),
   });
+  if (result.status === "rate_limited") throw new RateLimitError(result.retry_after_seconds);
   try {
     await deps.sender.sendVerificationCode(phoneE164, code);
   } catch (e) {
     // The code was never delivered: do not leave it usable.
-    await deps.store.invalidateUnconsumed(userId, nowIso);
+    await deps.store.invalidate(result.id, new Date(nowMs).toISOString());
     throw e;
   }
 }
 
-/** Production entry point. Env is read here, at call time. */
+export async function verifyPhoneCodeWith(
+  deps: { store: PhoneCodeStore; secret: string },
+  userId: string,
+  phoneE164: string,
+  code: string,
+): Promise<VerifyResult> {
+  return deps.store.verify({ userId, phone: phoneE164, codeHash: hashCode(code, deps.secret) });
+}
+
+/** Production entry points. Env is read here, at call time. */
 export async function requestPhoneCode(userId: string, phoneE164: string): Promise<void> {
   const secret = requireEnv("OTP_HMAC_SECRET", process.env.OTP_HMAC_SECRET);
   await requestPhoneCodeWith(
@@ -134,4 +150,17 @@ export async function requestPhoneCode(userId: string, phoneE164: string): Promi
     userId,
     phoneE164,
   );
+}
+
+export async function verifyPhoneCode(
+  userId: string,
+  phoneE164: string,
+  code: string,
+): Promise<VerifyResult> {
+  const secret = requireEnv("OTP_HMAC_SECRET", process.env.OTP_HMAC_SECRET);
+  return verifyPhoneCodeWith({ store: supabaseStore(createAdminClient()), secret }, userId, phoneE164, code);
+}
+
+export async function getPendingPhone(userId: string): Promise<string | null> {
+  return supabaseStore(createAdminClient()).pendingPhone(userId);
 }

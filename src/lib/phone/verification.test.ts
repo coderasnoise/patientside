@@ -4,12 +4,15 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
 import {
-  decideRateLimit,
   generateCode,
   hashCode,
   RateLimitError,
   requestPhoneCodeWith,
+  supabaseStore,
+  verifyPhoneCodeWith,
   type PhoneCodeStore,
+  type StartResult,
+  type VerifyResult,
 } from "./verification";
 
 const NOW = 1_800_000_000_000;
@@ -31,56 +34,37 @@ describe("hashCode", () => {
   });
 });
 
-describe("decideRateLimit", () => {
-  it("allows the first send", () => {
-    expect(decideRateLimit([], NOW)).toEqual({ allowed: true });
-  });
-  it("blocks a second send within 60 s", () => {
-    expect(decideRateLimit([NOW - 20_000], NOW)).toEqual({ allowed: false, retryAfterSeconds: 40 });
-  });
-  it("allows after 60 s", () => {
-    expect(decideRateLimit([NOW - 61_000], NOW)).toEqual({ allowed: true });
-  });
-  it("blocks the 6th send within an hour", () => {
-    const sends = [5, 10, 20, 30, 40].map((m) => NOW - m * 60_000);
-    // oldest of the five is 40 min ago -> frees up in 20 min.
-    expect(decideRateLimit(sends, NOW)).toEqual({ allowed: false, retryAfterSeconds: 20 * 60 });
-  });
-  it("allows 5 sends spread over an hour and ignores older ones", () => {
-    const sends = [2, 15, 25, 35, 61, 90].map((m) => NOW - m * 60_000);
-    expect(decideRateLimit(sends, NOW)).toEqual({ allowed: true });
-  });
-});
-
-function fakeStore(sends: number[] = []) {
+function fakeStore(start: StartResult = { status: "sent", id: "row-1" }, verify: VerifyResult = { status: "ok" }) {
   const calls: string[] = [];
-  const rows: Parameters<PhoneCodeStore["insert"]>[0][] = [];
+  const starts: Parameters<PhoneCodeStore["start"]>[0][] = [];
+  const verifies: Parameters<PhoneCodeStore["verify"]>[0][] = [];
   const store: PhoneCodeStore = {
-    listSendTimes: async () => sends,
-    invalidateUnconsumed: async () => void calls.push("invalidate"),
-    insert: async (r) => void (calls.push("insert"), rows.push(r)),
+    start: async (a) => (calls.push("start"), starts.push(a), start),
+    verify: async (a) => (calls.push("verify"), verifies.push(a), verify),
+    invalidate: async (id) => void calls.push(`invalidate:${id}`),
+    pendingPhone: async () => null,
   };
-  return { store, calls, rows };
+  return { store, calls, starts, verifies };
 }
 
 describe("requestPhoneCodeWith", () => {
   it("stores only the hash, expires in 10 min, then sends the plain code", async () => {
-    const { store, calls, rows } = fakeStore();
+    const { store, calls, starts } = fakeStore();
     const sendVerificationCode = vi.fn(async () => {});
     await requestPhoneCodeWith(
       { store, sender: { sendVerificationCode }, secret: "s", now: () => NOW, generate: () => "004211" },
       "user-1",
       "+447700900123",
     );
-    expect(calls).toEqual(["invalidate", "insert"]);
-    expect(rows[0].code_hash).toBe(hashCode("004211", "s"));
-    expect(JSON.stringify(rows[0])).not.toContain("004211");
-    expect(Date.parse(rows[0].expires_at) - NOW).toBe(600_000);
+    expect(calls).toEqual(["start"]);
+    expect(starts[0].codeHash).toBe(hashCode("004211", "s"));
+    expect(JSON.stringify(starts[0])).not.toContain("004211");
+    expect(Date.parse(starts[0].expiresAt) - NOW).toBe(600_000);
     expect(sendVerificationCode).toHaveBeenCalledWith("+447700900123", "004211");
   });
 
-  it("throws RateLimitError and sends nothing when limited", async () => {
-    const { store, calls } = fakeStore([NOW - 10_000]);
+  it("throws RateLimitError and sends nothing when the database limits", async () => {
+    const { store } = fakeStore({ status: "rate_limited", retry_after_seconds: 50 });
     const sendVerificationCode = vi.fn(async () => {});
     const err = await requestPhoneCodeWith(
       { store, sender: { sendVerificationCode }, secret: "s", now: () => NOW },
@@ -89,11 +73,10 @@ describe("requestPhoneCodeWith", () => {
     ).catch((e) => e);
     expect(err).toBeInstanceOf(RateLimitError);
     expect(err.retryAfterSeconds).toBe(50);
-    expect(calls).toEqual([]);
     expect(sendVerificationCode).not.toHaveBeenCalled();
   });
 
-  it("invalidates the code again when sending fails", async () => {
+  it("invalidates the stored code when sending fails", async () => {
     const { store, calls } = fakeStore();
     await expect(
       requestPhoneCodeWith(
@@ -107,6 +90,34 @@ describe("requestPhoneCodeWith", () => {
         "+447700900123",
       ),
     ).rejects.toThrow("boom");
-    expect(calls).toEqual(["invalidate", "insert", "invalidate"]);
+    expect(calls).toEqual(["start", "invalidate:row-1"]);
+  });
+});
+
+describe("verifyPhoneCodeWith", () => {
+  it("sends only the HMAC of the code to the database and returns its result", async () => {
+    const { store, verifies } = fakeStore(undefined, { status: "wrong", remaining_attempts: 3 });
+    const r = await verifyPhoneCodeWith({ store, secret: "s" }, "u", "+447700900123", "123456");
+    expect(r).toEqual({ status: "wrong", remaining_attempts: 3 });
+    expect(verifies[0]).toEqual({ userId: "u", phone: "+447700900123", codeHash: hashCode("123456", "s") });
+    expect(JSON.stringify(verifies[0])).not.toContain('"123456"');
+  });
+});
+
+describe("supabaseStore rpc mapping", () => {
+  const client = (data: unknown, error: unknown = null) =>
+    ({ rpc: vi.fn(async () => ({ data, error })) }) as unknown as Parameters<typeof supabaseStore>[0];
+
+  it("passes through valid statuses", async () => {
+    const s = supabaseStore(client({ status: "sent", id: "x" }));
+    expect(await s.start({ userId: "u", phone: "+1", codeHash: "h", expiresAt: "t" })).toEqual({ status: "sent", id: "x" });
+  });
+  it("throws on rpc errors and unknown statuses", async () => {
+    await expect(
+      supabaseStore(client(null, { message: "x" })).verify({ userId: "u", phone: "+1", codeHash: "h" }),
+    ).rejects.toThrow();
+    await expect(
+      supabaseStore(client({ status: "bogus" })).verify({ userId: "u", phone: "+1", codeHash: "h" }),
+    ).rejects.toThrow();
   });
 });

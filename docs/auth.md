@@ -43,3 +43,10 @@ production. Configure a **custom SMTP provider** (Authentication > SMTP Settings
 
 - Replace the `Origin` header in `getOrigin()` (`src/app/auth/actions.ts`) with a fixed site URL from an environment variable, so the confirmation link never depends on the request.
 - Set up custom SMTP in Supabase (the default sender is heavily rate limited).
+
+## Phone verification (tasks 2.3 / 2.4)
+
+1. `/account/phone` -> `requestPhoneCodeAction` -> `start_phone_code` (rate limits enforced in Postgres) -> WhatsApp sender -> `/account/phone/verify`.
+2. `/account/phone/verify` shows the masked number (last 3 digits), a 6-digit input, Verify, Resend code (same 60 s / 5 per hour limits) and "Use a different number".
+3. `verifyPhoneCodeAction` takes the user id from the session and the phone from the user's latest pending `phone_verifications` row (never from the form), then calls `verify_phone_code`. On success it redirects to `/account?phone=verified` ("Phone verified").
+4. Both SQL functions are service-role only; the browser and `anon`/`authenticated` can never call them. Only the HMAC of the code is stored (`OTP_HMAC_SECRET`).

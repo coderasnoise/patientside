@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { logOut } from "@/app/auth/actions";
-import { AuthShell, secondaryButtonClass } from "@/components/auth/ui";
+import { AuthShell, FormMessage, secondaryButtonClass } from "@/components/auth/ui";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Account | Patientside" };
 
-async function AccountDetails() {
+async function AccountDetails({ phoneVerified }: { phoneVerified: boolean }) {
   let email: string | undefined;
   try {
     const supabase = await createClient();
@@ -18,6 +18,7 @@ async function AccountDetails() {
   if (!email) redirect("/login");
   return (
     <>
+      {phoneVerified ? <FormMessage kind="info">Phone verified</FormMessage> : null}
       <p className="text-base text-zinc-800">
         Signed in as <strong className="break-all">{email}</strong>
       </p>
@@ -30,11 +31,24 @@ async function AccountDetails() {
   );
 }
 
-export default function AccountPage() {
+async function AccountContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ phone?: string | string[] }>;
+}) {
+  const { phone } = await searchParams;
+  return <AccountDetails phoneVerified={phone === "verified"} />;
+}
+
+export default function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ phone?: string | string[] }>;
+}) {
   return (
     <AuthShell title="Your account">
       <Suspense fallback={<p className="text-base text-zinc-800">Loading...</p>}>
-        <AccountDetails />
+        <AccountContent searchParams={searchParams} />
       </Suspense>
     </AuthShell>
   );

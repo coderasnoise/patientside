@@ -15,6 +15,8 @@ function withDatabase(url: string, db: string): string {
 
 export type TestDb = {
   client: Client;
+  /** Connection string of the throwaway database (for extra connections). */
+  url: string;
   /** Run fn in a transaction as the given role/user; always rolled back. */
   as<T>(who: string | "anon" | "service_role" | "postgres", fn: () => Promise<T>): Promise<T>;
   /** Run a query expecting a Postgres error; returns the error code. */
@@ -46,6 +48,7 @@ export async function createTestDb(): Promise<TestDb> {
 
   return {
     client,
+    url: withDatabase(base, name),
     async as(who, fn) {
       await client.query("begin");
       try {

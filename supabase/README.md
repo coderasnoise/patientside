@@ -32,6 +32,12 @@ The URL must point to a superuser connection that can `CREATE DATABASE`. Without
 ## Phone verification codes
 `20260101000100_phone_verifications.sql` adds `phone_verifications` (server only: RLS on, no policies, no grants to `anon`/`authenticated`; only `service_role` uses it). Only an HMAC of the code is stored.
 
+### Atomic send / verify (`20260101000200_phone_code_functions.sql`)
+`public.start_phone_code(user, phone, code_hash, expires_at)` and `public.verify_phone_code(user, phone, code_hash)`
+are `SECURITY DEFINER` (`search_path = ''`) and executable **only by `service_role`** (revoked from public/anon/authenticated).
+- start: per-user advisory lock, then max 1 code / 60 s and 5 / hour; returns `sent` or `rate_limited` (+ `retry_after_seconds`). Earlier unconsumed codes are invalidated in the same transaction.
+- verify: locks the latest row, returns `no_code | expired | locked | wrong (+remaining_attempts) | phone_in_use | ok`. On `ok` it consumes the code and links the contact in the same transaction (lead contact with `user_id` null gets linked; user's own contact gets the phone; otherwise a new `lead` contact is inserted). If the number belongs to another user, nothing is consumed or linked (`phone_in_use`).
+
 ## Applied to the hosted project
 
 `schema_v1` was applied to the Supabase project (eu-central-1). Checked there: RLS is enabled on all 7 public tables, and `anon` can only read `packages` and `package_prices`.
