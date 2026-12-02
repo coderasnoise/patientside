@@ -38,3 +38,8 @@ Email + password with **mandatory email confirmation**. Supabase Auth via `@supa
 
 Supabase's default email sender is heavily rate limited (a few emails per hour, project-wide) and not meant for
 production. Configure a **custom SMTP provider** (Authentication > SMTP Settings) before launch.
+
+## Before launch (task 4.13)
+
+- Replace the `Origin` header in `getOrigin()` (`src/app/auth/actions.ts`) with a fixed site URL from an environment variable, so the confirmation link never depends on the request.
+- Set up custom SMTP in Supabase (the default sender is heavily rate limited).
