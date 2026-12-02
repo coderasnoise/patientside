@@ -28,3 +28,11 @@ The URL must point to a superuser connection that can `CREATE DATABASE`. Without
 - **Inactive staff** (`active = false`) lose all staff access (helpers check `active`).
 - **Lawyer cost** lives in `lawyer_assignments`; patients/anon have no policy, so they get zero rows.
 - Deleting contacts/periods is admin-only and fails on rows still referenced by payments/periods (no cascade).
+
+## Applied to the hosted project
+
+`schema_v1` was applied to the Supabase project (eu-central-1). Checked there: RLS is enabled on all 7 public tables, and `anon` can only read `packages` and `package_prices`.
+
+Security advisor note (WARN, intentional): `public.is_staff()` and `public.is_admin()` are `SECURITY DEFINER` and callable by `authenticated` through `/rpc`. The policies need them, and they only return the caller's own role information.
+
+Not yet checked on the hosted project: row-level behaviour with real JWTs (tables are empty). Do this with seed data and real auth users in Sprint 2.
