@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isActiveStaffUser } from "@/lib/staff/context";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { signUpErrorState } from "@/lib/auth/signup-errors";
 import { validateLogIn, validateSignUp, validateEmail } from "@/lib/auth/validation";
@@ -62,9 +63,19 @@ export async function logIn(
   const fieldErrors = validateLogIn(email, password);
   if (fieldErrors.email || fieldErrors.password) return { fieldErrors, email };
 
+  const requestedNext = text(formData, "next");
+  let landing = safeNextPath(requestedNext);
   try {
     const supabase = await createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (!error && requestedNext === "" && data.user) {
+      // No explicit destination: staff land on the panel, everyone else on /account.
+      try {
+        if (await isActiveStaffUser(supabase, data.user.id)) landing = "/panel";
+      } catch {
+        // Keep the default landing page.
+      }
+    }
     if (error) {
       if (error.code === "email_not_confirmed" || /email not confirmed/i.test(error.message)) {
         return {
@@ -82,7 +93,7 @@ export async function logIn(
   } catch {
     return { formError: GENERIC_ERROR, email };
   }
-  redirect(safeNextPath(text(formData, "next")));
+  redirect(landing);
 }
 
 export async function resendConfirmation(

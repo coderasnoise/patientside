@@ -67,3 +67,21 @@ Not yet checked on the hosted project: row-level behaviour with real JWTs (table
 View `public.abandoned_payment_leads` (`security_invoker = true`, `select` for `authenticated` only) joins abandoned payments with the contact (`full_name`, `email`, `phone_e164`, `payment_followup_consent`, `created_at`) and the package name. RLS of the caller applies: staff see all rows, a patient only their own.
 **Rule: staff may only CONTACT an abandoned-payment lead when `payment_followup_consent` is true.** The view lists everyone so staff can see the volume, but any message/call must be gated on that flag (enforce it in the Sprint 3 UI/actions).
 Tests: `supabase/tests/abandoned-payments.test.ts`.
+
+## Staff roles and lockout protection
+`20260101000700_staff_guard.sql` adds a `BEFORE UPDATE OR DELETE` trigger on `public.staff`:
+- **Last active admin:** demoting, deactivating or deleting the last active admin raises `23514` (hint `last_active_admin`). This holds for everyone, **including `service_role` and the SQL editor**. It also blocks deleting the auth user of the last admin (FK cascade). Concurrent changes are serialized with an advisory lock.
+- **Self rule:** an admin cannot demote or deactivate themselves (`auth.uid() = user_id`, hint `own_role_change`). `service_role` and plain SQL sessions (`auth.uid()` null) are exempt. The panel runs role/active changes with the signed-in admin's own session so this rule applies; the invite and the insert of a new staff row use the service role.
+- `staff.user_id` cannot be changed.
+Tests: `supabase/tests/staff-guard.test.ts`.
+
+### First admin (one time)
+There is no admin until someone creates one. After the owner has signed up on the site and confirmed the e-mail, open the Supabase SQL editor, paste `supabase/bootstrap/make_admin.sql`, replace the two `EDIT ME` values (e-mail and full name) and run it. It is idempotent and raises an exception if no auth user has that e-mail. It is not a migration; never apply it automatically.
+
+### Inviting staff (panel: /panel/ekip)
+The panel calls `auth.admin.inviteUserByEmail` with `redirectTo = <NEXT_PUBLIC_SITE_URL>/auth/confirm?next=/panel/sifre-belirle`. In the Supabase dashboard:
+1. Authentication > URL Configuration > Redirect URLs: allow `<site>/auth/confirm` (with the query).
+2. Authentication > Email Templates > "Invite user": the link must go to our token-hash route, e.g.
+   `<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=invite">Daveti kabul et</a>`
+   (`.RedirectTo` already contains `?next=/panel/sifre-belirle`).
+If the e-mail already has an auth account, no duplicate is created: the existing account gets a staff row and no e-mail is sent.
