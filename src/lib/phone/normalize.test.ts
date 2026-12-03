@@ -17,6 +17,12 @@ describe("normalizePhone", () => {
     expect(normalizePhone("5321234567")).toMatchObject({ ok: false });
   });
 
+  it("uses an example number in the hint that is itself accepted", () => {
+    const example = PHONE_NEEDS_COUNTRY_CODE.match(/\+[\d ]+\d/)?.[0];
+    expect(example).toBeDefined();
+    expect(normalizePhone(example!).ok).toBe(true);
+  });
+
   it("rejects empty input", () => {
     expect(normalizePhone("  ")).toEqual({ ok: false, error: PHONE_REQUIRED });
   });

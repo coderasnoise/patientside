@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/auth/redirect";
+import { signUpErrorState } from "@/lib/auth/signup-errors";
 import { validateLogIn, validateSignUp, validateEmail } from "@/lib/auth/validation";
 import type { AuthFormState } from "@/app/auth/form-state";
 
@@ -35,14 +36,17 @@ export async function signUp(
   try {
     const supabase = await createClient();
     const origin = await getOrigin();
-    // The result is deliberately ignored: with "Confirm email" on, Supabase
-    // returns success for already-registered addresses, and we must never
-    // reveal whether an email is registered.
-    await supabase.auth.signUp({
+    // With "Confirm email" on, Supabase returns success for already-registered
+    // addresses, so we never reveal whether an email is registered. An error
+    // means the account was not created or the email could not be sent, and
+    // must not be hidden behind the "check your email" page.
+    const { error } = await supabase.auth.signUp({
       email,
       password,
       options: { emailRedirectTo: `${origin}/auth/confirm` },
     });
+    const failed = signUpErrorState(error, email);
+    if (failed) return failed;
   } catch {
     return { formError: GENERIC_ERROR, email };
   }

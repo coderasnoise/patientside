@@ -4,7 +4,7 @@ export type PhoneResult = { ok: true; e164: string } | { ok: false; error: strin
 
 export const PHONE_REQUIRED = "Enter your WhatsApp phone number.";
 export const PHONE_NEEDS_COUNTRY_CODE =
-  "Start with the country code, for example +44 7700 900123.";
+  "Start with the country code, for example +44 7400 123456.";
 export const PHONE_INVALID = "Enter a valid phone number, including the country code.";
 
 /**

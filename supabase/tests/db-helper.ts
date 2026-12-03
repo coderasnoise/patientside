@@ -34,7 +34,15 @@ export async function createTestDb(): Promise<TestDb> {
   const client = new Client({ connectionString: withDatabase(base, name) });
   await client.connect();
   try {
-    await client.query(readFileSync(join(root, "tests/bootstrap.sql"), "utf8"));
+    // bootstrap.sql creates cluster-wide roles. Test files run in parallel, so on a
+    // fresh cluster they would race on those creates; serialize with an advisory lock
+    // held on the shared base database.
+    await admin.query("select pg_advisory_lock(hashtext('patientside_test_bootstrap'))");
+    try {
+      await client.query(readFileSync(join(root, "tests/bootstrap.sql"), "utf8"));
+    } finally {
+      await admin.query("select pg_advisory_unlock(hashtext('patientside_test_bootstrap'))");
+    }
     const dir = join(root, "migrations");
     for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
       await client.query(readFileSync(join(dir, f), "utf8"));
