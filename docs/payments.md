@@ -10,7 +10,9 @@
    `currency` with OUR row, then settles through the RPCs below (repeats are no-ops).
    It always answers `303 -> /checkout/result?payment=<id>`.
 4. `/checkout/result` reads the row through the user's session (RLS) and shows paid / confirming / failed.
-   For a succeeded payment it also shows the access end date from the user's `service_periods` row (RLS). Nothing is promised about messaging yet.
+   For a succeeded payment it is the thank-you page: package name, access end date (`service_periods`, RLS), the promise "We will message you within 24 hours of your payment." and a
+   "Message us on WhatsApp" button (`https://wa.me/<NEXT_PUBLIC_WHATSAPP_NUMBER>?text=Hello, I just paid for <package>.`, built by `src/lib/whatsapp/link.ts`; no personal or health data in the text).
+   If the number is missing/invalid the button is replaced by "We will contact you on WhatsApp shortly."
    A payment left `pending` (iyzico unreachable, or `fraudStatus` 0 = in review) is for the webhook to settle.
 
 ## Settlement (tasks 2.9-2.11): ONE path for callback and webhook
@@ -105,3 +107,12 @@ IYZWSv2: `Authorization: IYZWSv2 base64("apiKey:<k>&randomKey:<r>&signature:<hex
 - Whether a webhook fires for fraud-review approvals (`fraudStatus` 0 -> 1), and what `fraud-notifications` carries, is unknown; a payment in review stays `pending` and a 200 is returned for it.
 - Only an iyzico-originated TLS request is assumed; we do not IP-allowlist (iyzico publishes no IPs in the pages read).
 - The webhook may reach us before or at the same time as the browser callback: both run the same locked RPC, so the second sees `already_settled`.
+
+## Abandoned payments (task 2.14)
+The `payments` row is created when the buyer clicks Pay. If iyzico never confirms it, it stays `pending`.
+`public.abandon_stale_payments(p_older_than interval default '2 hours')` (migration `20260101000600_abandoned_payments.sql`, `SECURITY DEFINER`, `service_role` only)
+moves `pending` payments older than the interval to `abandoned` with `failure_reason = 'abandoned_timeout'` and returns the count; it touches nothing else and is idempotent.
+`GET /api/cron/abandon-payments` calls it through the admin client. It requires `Authorization: Bearer <CRON_SECRET>` (constant-time compare; 401 wrong/missing, 503 if `CRON_SECRET` is unset).
+`vercel.json` runs it hourly (`0 * * * *`); Vercel sends the Bearer secret automatically when `CRON_SECRET` is set on the project (Vercel cron jobs only run on production deployments).
+A late success (callback or webhook) can still settle an `abandoned` payment. A payment abandoned after 2 hours of waiting can therefore also be settled later; this is intended.
+The view `public.abandoned_payment_leads` prepares the staff screen (Sprint 3), see `supabase/README.md`.

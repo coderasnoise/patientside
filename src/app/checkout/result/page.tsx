@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AuthShell, FormMessage, linkClass } from "@/components/auth/ui";
+import { AuthShell, FormMessage, buttonClass, linkClass } from "@/components/auth/ui";
+import { getWhatsAppNumber } from "@/lib/env";
 import { isUuid } from "@/lib/packages/mapping";
 import { createClient } from "@/lib/supabase/server";
+import { buildWhatsAppLink, paidMessageText } from "@/lib/whatsapp/link";
 
 export const metadata = { title: "Payment result | Patientside" };
 
@@ -18,6 +20,7 @@ async function ResultContent({ searchParams }: { searchParams: SearchParams }) {
   let status: string | null = null;
   let retry: string | null = null;
   let accessUntil: string | null = null;
+  let packageName: string | null = null;
   let errored = false;
   if (isUuid(id)) {
     try {
@@ -27,12 +30,14 @@ async function ResultContent({ searchParams }: { searchParams: SearchParams }) {
         // RLS: a patient only sees their own payments.
         const { data, error } = await supabase
           .from("payments")
-          .select("status, package_id, currency")
+          .select("status, package_id, currency, packages(name)")
           .eq("id", id)
           .maybeSingle();
         if (error) throw error;
         if (data) {
           status = data.status;
+          const pkg = data.packages as { name?: string } | { name?: string }[] | null;
+          packageName = (Array.isArray(pkg) ? pkg[0]?.name : pkg?.name) ?? null;
           retry = `/checkout/pay?${new URLSearchParams({ package: data.package_id, currency: data.currency })}`;
           if (data.status === "succeeded") {
             // RLS: a patient only sees their own service periods. A missing row is not an error.
@@ -62,10 +67,32 @@ async function ResultContent({ searchParams }: { searchParams: SearchParams }) {
     );
   }
   if (status === "succeeded") {
+    const whatsappLink = buildWhatsAppLink(getWhatsAppNumber(), paidMessageText(packageName));
     return (
       <>
         <FormMessage kind="info">Payment received. Thank you.</FormMessage>
-        {accessUntil && <p className="text-base text-zinc-800">Your access period runs until {accessUntil}.</p>}
+        <dl className="flex flex-col gap-2 text-base text-zinc-800">
+          {packageName && (
+            <div>
+              <dt className="text-sm font-medium text-zinc-900">Package</dt>
+              <dd>{packageName}</dd>
+            </div>
+          )}
+          {accessUntil && (
+            <div>
+              <dt className="text-sm font-medium text-zinc-900">Access until</dt>
+              <dd>{accessUntil}</dd>
+            </div>
+          )}
+        </dl>
+        <p className="text-base text-zinc-800">We will message you within 24 hours of your payment.</p>
+        {whatsappLink ? (
+          <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className={buttonClass}>
+            Message us on WhatsApp
+          </a>
+        ) : (
+          <p className="text-base text-zinc-800">We will contact you on WhatsApp shortly.</p>
+        )}
       </>
     );
   }

@@ -84,3 +84,19 @@ export function getIyzicoCallbackUrl(
   if (source.VERCEL_ENV !== "preview" || !bypass) return url;
   return `${url}?x-vercel-protection-bypass=${encodeURIComponent(bypass)}`;
 }
+
+// Public business WhatsApp number: digits only, E.164 without "+" (e.g. 447700900123). Optional:
+// when missing the thank-you page shows a fallback line instead of a button. Referenced statically
+// so Next.js can inline it. Validation lives in src/lib/whatsapp/link.ts.
+export function getWhatsAppNumber(
+  source: EnvSource = { NEXT_PUBLIC_WHATSAPP_NUMBER: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER },
+): string | undefined {
+  return source.NEXT_PUBLIC_WHATSAPP_NUMBER?.trim() || undefined;
+}
+
+// Server only. Shared secret for /api/cron/*; Vercel sends it as "Authorization: Bearer <value>".
+export function getCronSecret(
+  source: EnvSource = { CRON_SECRET: process.env.CRON_SECRET },
+): string | undefined {
+  return source.CRON_SECRET?.trim() || undefined;
+}
