@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthShell, FormMessage, linkClass } from "@/components/auth/ui";
+import { ConsentForm } from "@/components/checkout/consent-form";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { isCurrencyCode, formatMoney } from "@/lib/money";
 import { getPackagePrice, type PackagePrice } from "@/lib/packages/queries";
@@ -95,9 +96,7 @@ async function CheckoutContent({ searchParams }: { searchParams: SearchParams })
           </div>
         </dl>
       </section>
-      <p className="rounded-md border border-zinc-300 bg-zinc-100 p-3 text-sm text-zinc-700">
-        Payment arrives in the next step.
-      </p>
+      <ConsentForm packageId={price.packageId} currency={price.currency} />
       <p className="text-base text-zinc-800">
         <Link href={`/packages?currency=${price.currency}`} className={linkClass}>
           Choose a different package

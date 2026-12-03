@@ -54,3 +54,6 @@ are `SECURITY DEFINER` (`search_path = ''`) and executable **only by `service_ro
 Security advisor note (WARN, intentional): `public.is_staff()` and `public.is_admin()` are `SECURITY DEFINER` and callable by `authenticated` through `/rpc`. The policies need them, and they only return the caller's own role information.
 
 Not yet checked on the hosted project: row-level behaviour with real JWTs (tables are empty). Do this with seed data and real auth users in Sprint 2.
+
+## Consent records
+`20260101000300_consent_records.sql` adds `consent_records`, an append-only audit of the checkout boxes (one row per box shown, granted true/false, with `text_version` from `src/lib/consent/texts.ts`). RLS: patients select own rows, staff select all; no insert/update/delete for `anon`/`authenticated`, so only `service_role` (server action) writes.
