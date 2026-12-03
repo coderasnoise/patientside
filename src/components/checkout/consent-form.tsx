@@ -27,15 +27,15 @@ function Checkbox({
           aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="mt-1 size-5 shrink-0 rounded border-zinc-400 accent-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+          className="mt-1 size-5 shrink-0 rounded border-control-border accent-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
         />
-        <label htmlFor={kind} className="text-base text-zinc-900">
+        <label htmlFor={kind} className="text-base text-foreground">
           {text}
-          {required ? <span className="text-zinc-700"> (required)</span> : <span className="text-zinc-700"> (optional)</span>}
+          {required ? <span className="text-muted-foreground"> (required)</span> : <span className="text-muted-foreground"> (optional)</span>}
         </label>
       </div>
       {error ? (
-        <p id={errorId} className="text-sm font-medium text-red-700">
+        <p id={errorId} className="text-sm font-medium text-danger">
           {error}
         </p>
       ) : null}
