@@ -13,7 +13,7 @@ function InlineNodes({ nodes }: { nodes: Inline[] }): ReactNode {
           href={n.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium text-blue-800 underline underline-offset-2 hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+          className="font-medium text-blue-800 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
         >
           {n.text}
         </a>

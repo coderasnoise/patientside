@@ -2,8 +2,8 @@
 
 import { useActionState } from "react";
 import { recordConsentsAction } from "@/app/checkout/actions";
-import { FormMessage, buttonClass } from "@/components/auth/ui";
-import { CONSENT_TEXTS, type ConsentKind } from "@/lib/consent/texts";
+import { FormMessage, buttonClass, linkClass } from "@/components/auth/ui";
+import { CHECKOUT_LEGAL_NOTE, CONSENT_TEXTS, type ConsentKind } from "@/lib/consent/texts";
 
 function Checkbox({
   kind,
@@ -53,6 +53,17 @@ export function ConsentForm({ packageId, currency }: { packageId: string; curren
       <Checkbox kind="no_refund_immediate_start" error={state?.fieldErrors?.no_refund_immediate_start} />
       <Checkbox kind="payment_followup" checked={state?.values?.payment_followup} />
       <Checkbox kind="service_messages" checked={state?.values?.service_messages} />
+      <p className="text-sm text-muted-foreground">
+        {CHECKOUT_LEGAL_NOTE.before}
+        <a href={CHECKOUT_LEGAL_NOTE.terms.href} target="_blank" rel="noopener" className={linkClass}>
+          {CHECKOUT_LEGAL_NOTE.terms.label}
+        </a>
+        {CHECKOUT_LEGAL_NOTE.between}
+        <a href={CHECKOUT_LEGAL_NOTE.privacy.href} target="_blank" rel="noopener" className={linkClass}>
+          {CHECKOUT_LEGAL_NOTE.privacy.label}
+        </a>
+        {CHECKOUT_LEGAL_NOTE.after}
+      </p>
       <button type="submit" disabled={pending} className={buttonClass}>
         {pending ? "Please wait..." : "Continue to payment"}
       </button>

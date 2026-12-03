@@ -6,19 +6,20 @@ import { linkClass } from "@/components/auth/ui";
 import { RichText } from "@/components/content/rich-text";
 import { getPublishedPage } from "@/lib/content/public";
 import { isValidSlug } from "@/lib/content/validation";
+import { pageTitle, SITE_NAME } from "@/lib/site/config";
 
 type Params = Promise<{ slug: string }>;
 
-const MISSING: Metadata = { title: "Page not found | Patientside", robots: { index: false, follow: false } };
+const MISSING: Metadata = { title: pageTitle("Page not found"), robots: { index: false, follow: false } };
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
   if (!isValidSlug(slug)) return MISSING;
   try {
     const page = await getPublishedPage(slug);
-    return page ? { title: `${page.title} | Patientside` } : MISSING;
+    return page ? { title: pageTitle(page.title) } : MISSING;
   } catch {
-    return { title: "Patientside" };
+    return { title: SITE_NAME, robots: { index: false, follow: false } };
   }
 }
 

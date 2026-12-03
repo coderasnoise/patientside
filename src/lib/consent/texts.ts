@@ -1,6 +1,6 @@
 // The exact wording shown at checkout. Change the text => bump the version, so
 // each consent_records row can be tied to the wording the patient saw.
-export const CONSENT_TEXT_VERSION = "2026-12-draft-1";
+export const CONSENT_TEXT_VERSION = "2026-12-draft-2";
 
 export const CONSENT_KINDS = ["no_refund_immediate_start", "payment_followup", "service_messages"] as const;
 export type ConsentKind = (typeof CONSENT_KINDS)[number];
@@ -19,3 +19,13 @@ export const CONSENT_TEXTS: Record<ConsentKind, { text: string; required: boolea
     required: false,
   },
 };
+
+// Shown under the checkboxes: the visitor is pointed to the full texts (pages are published by the owner
+// in the panel; until then the links answer "not found"). Not a checkbox: it records no consent.
+export const CHECKOUT_LEGAL_NOTE = {
+  before: "Before you pay, please read our ",
+  terms: { label: "Terms", href: "/p/terms" },
+  between: " and ",
+  privacy: { label: "Privacy Policy", href: "/p/privacy" },
+  after: ".",
+} as const;

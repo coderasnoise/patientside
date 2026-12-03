@@ -21,5 +21,10 @@ Things that were deliberately postponed because they need the company, a live iy
 - [ ] Security: roll out staff two-factor: everyone enrols at `/panel/guvenlik`, then set `REQUIRE_STAFF_MFA=true` on Vercel (`docs/auth.md`).
 - [ ] Security: after a few weeks of clean CSP console reports, switch `Content-Security-Policy-Report-Only` to enforcing (`docs/operations.md`, section 1). Re-check with the live iyzico payment page (`form-action`) first.
 - [ ] Security: take a legal view on health information in WhatsApp chats and staff access (KVKK special-category data; data processor agreements with Supabase, Vercel, the WhatsApp provider, iyzico).
+- [ ] Legal pages (task 4.4): have the lawyer write the Terms, Privacy Policy, Cookie Policy and Distance Sales Agreement. Run `supabase/seed/draft_legal_pages.sql` once on the live project to create the DRAFT outlines (unpublished), paste the final text into the panel (`/panel/icerik/sayfalar`) and publish them. The footer and the checkout note already link to `/p/terms`, `/p/privacy`, `/p/cookies` and `/p/distance-sales`; **until a page is published its link shows "not found"**, so publish all four before launch.
+- [ ] Company details: set `NEXT_PUBLIC_COMPANY_NAME`, `NEXT_PUBLIC_COMPANY_ADDRESS`, `NEXT_PUBLIC_COMPANY_REG_NO` and `NEXT_PUBLIC_SUPPORT_EMAIL` on Vercel so the footer shows them (`docs/environment.md`).
+- [ ] Choose the real brand name (currently the working name "Patientside") and change `SITE_NAME` in `src/lib/site/config.ts`.
+- [ ] Go through `docs/site-copy-todo.md` with the owner and the lawyer; confirm or remove each claim.
+- [ ] Write the cookie policy from `docs/cookies.md`; when Meta tracking (task 4.9) is added, gate it with `ConsentGate` / `hasConsent`.
 
 Until the webhook is configured, the callback page (`/api/payments/iyzico/callback`) is the only path that settles payments. That path verifies the result with iyzico server-side, so payments still work.
