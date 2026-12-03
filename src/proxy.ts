@@ -2,14 +2,18 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { getSupabasePublicEnv } from "@/lib/env";
 
-const PROTECTED_PREFIXES = ["/account"];
+const PROTECTED_PREFIXES = ["/account", "/panel"];
 
 function isProtected(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+// Sends the visitor to /login and brings them back afterwards (login validates `next`).
 function toLogin(request: NextRequest) {
-  return NextResponse.redirect(new URL("/login", request.nextUrl));
+  const { pathname, search } = request.nextUrl;
+  const login = new URL("/login", request.nextUrl);
+  login.searchParams.set("next", `${pathname}${search}`);
+  return NextResponse.redirect(login);
 }
 
 // Refreshes the Supabase session cookies on every matched request and guards
