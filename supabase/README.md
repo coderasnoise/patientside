@@ -1,0 +1,56 @@
+# Supabase schema
+
+## Migrations
+SQL files in `supabase/migrations/` are applied in filename order (`<timestamp>_<name>.sql`).
+Never edit an applied migration; add a new one. `20260101000000_schema_v1.sql` creates the
+enums, tables, helper functions (`is_staff()`, `is_admin()`), grants and RLS policies.
+All tables have RLS enabled; `anon`/`authenticated` start with no privileges and get narrow grants.
+`service_role` bypasses RLS (used by webhooks / server code for payments and service periods).
+
+## Database tests
+Tests run against a throwaway database on a plain local PostgreSQL (no Supabase needed).
+`supabase/tests/bootstrap.sql` stubs the roles, `auth.users` and `auth.uid()`; it is test-only.
+Each test file creates `test_<random>`, applies bootstrap + all migrations, and drops it afterwards.
+
+    TEST_DATABASE_URL='postgresql://postgres@localhost:54329/postgres?host=/tmp/pgtest' pnpm test:db
+
+The URL must point to a superuser connection that can `CREATE DATABASE`. Without
+`TEST_DATABASE_URL` the DB tests are skipped with a console message (`pnpm test` stays green).
+
+## Design decisions
+- **Contacts self-update:** patients and staff share the `authenticated` role, so column grants
+  cannot tell them apart. Column grants exclude `id`/`created_at`/`updated_at`, and a
+  `BEFORE UPDATE` trigger limits non-staff callers to `full_name`, `country`, `email`.
+- **Payments / service_periods updates:** enforced with column grants (`disputed`; assignment and
+  first-message columns) plus staff-only UPDATE policies. A patient's UPDATE touches 0 rows.
+- **Staff visibility of catalogue:** staff (employee and admin) can also read inactive packages/prices;
+  anon and patients see active ones only. Only admins write.
+- **Inactive staff** (`active = false`) lose all staff access (helpers check `active`).
+- **Lawyer cost** lives in `lawyer_assignments`; patients/anon have no policy, so they get zero rows.
+- Deleting contacts/periods is admin-only and fails on rows still referenced by payments/periods (no cascade).
+
+## Sample package data (local only)
+`supabase/seed/sample_packages.sql` inserts three clearly fake `SAMPLE – ...` packages with placeholder
+GBP/EUR/TRY prices. Real contents and prices are still undecided by the business, so this file is **not a
+migration and must never be applied to production**. It is idempotent. Apply it after the migrations:
+
+    psql "$LOCAL_DATABASE_URL" -f supabase/seed/sample_packages.sql
+
+`supabase/tests/sample-packages.test.ts` loads it after the migrations and checks anon visibility.
+
+## Phone verification codes
+`20260101000100_phone_verifications.sql` adds `phone_verifications` (server only: RLS on, no policies, no grants to `anon`/`authenticated`; only `service_role` uses it). Only an HMAC of the code is stored.
+
+### Atomic send / verify (`20260101000200_phone_code_functions.sql`)
+`public.start_phone_code(user, phone, code_hash, expires_at)` and `public.verify_phone_code(user, phone, code_hash)`
+are `SECURITY DEFINER` (`search_path = ''`) and executable **only by `service_role`** (revoked from public/anon/authenticated).
+- start: per-user advisory lock, then max 1 code / 60 s and 5 / hour; returns `sent` or `rate_limited` (+ `retry_after_seconds`). Earlier unconsumed codes are invalidated in the same transaction.
+- verify: locks the latest row, returns `no_code | expired | locked | wrong (+remaining_attempts) | phone_in_use | ok`. On `ok` it consumes the code and links the contact in the same transaction (lead contact with `user_id` null gets linked; user's own contact gets the phone; otherwise a new `lead` contact is inserted). If the number belongs to another user, nothing is consumed or linked (`phone_in_use`).
+
+## Applied to the hosted project
+
+`schema_v1` was applied to the Supabase project (eu-central-1). Checked there: RLS is enabled on all 7 public tables, and `anon` can only read `packages` and `package_prices`.
+
+Security advisor note (WARN, intentional): `public.is_staff()` and `public.is_admin()` are `SECURITY DEFINER` and callable by `authenticated` through `/rpc`. The policies need them, and they only return the caller's own role information.
+
+Not yet checked on the hosted project: row-level behaviour with real JWTs (tables are empty). Do this with seed data and real auth users in Sprint 2.
