@@ -28,3 +28,6 @@ Things that were deliberately postponed because they need the company, a live iy
 - [ ] Write the cookie policy from `docs/cookies.md`; when Meta tracking (task 4.9) is added, gate it with `ConsentGate` / `hasConsent`.
 
 Until the webhook is configured, the callback page (`/api/payments/iyzico/callback`) is the only path that settles payments. That path verifies the result with iyzico server-side, so payments still work.
+
+## Known limitation: unpublished legal pages return HTTP 200
+With Cache Components, `/p/<slug>` cannot return a real 404 for an unpublished or missing page. It returns 200 with the not-found UI and `noindex, nofollow`. A real 404 would need a DB lookup in `proxy.ts`. Footer links to legal pages stay dead until the lawyer's text is published.
