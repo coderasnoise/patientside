@@ -36,6 +36,26 @@ export async function runAbandonStalePayments(admin: () => CronAdminClient): Pro
   }
 }
 
+// Marks expired service periods (and the patients with no active period left) as completed. Runs before retention,
+// which only looks at contacts without an 'active' period. Counts only.
+export async function runCompletePeriods(
+  admin: () => CronAdminClient,
+): Promise<JobResult<{ periodsCompleted: number; contactsCompleted: number }>> {
+  try {
+    const { data, error } = await admin().rpc("complete_expired_periods");
+    if (error) {
+      console.error("cron complete-periods: rpc failed", error.code ?? "");
+      return { ok: false, error: "rpc_failed" };
+    }
+    const d = data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+    const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+    return { ok: true, periodsCompleted: n(d.periods_completed), contactsCompleted: n(d.contacts_completed) };
+  } catch {
+    console.error("cron complete-periods: unexpected failure");
+    return { ok: false, error: "unexpected" };
+  }
+}
+
 export const TCMB_TIMEOUT_MS = 10_000;
 
 // Fetches today.xml and stores the GBP and EUR rates under the date written INSIDE the file (on weekends and

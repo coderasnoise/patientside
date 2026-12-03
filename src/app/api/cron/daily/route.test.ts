@@ -149,6 +149,64 @@ describe("daily cron route", () => {
     expect(body.jobs.fxRates).toEqual({ ok: false, error: "unexpected" });
   });
 
+  describe("complete periods job", () => {
+    const fxOk = () => vi.stubGlobal("fetch", async () => new Response(XML, { status: 200 }));
+
+    it("reports counts only and runs before retention", async () => {
+      const f = fakeAdmin();
+      const rpc = vi.fn(async (name: string) =>
+        name === "complete_expired_periods"
+          ? { data: { periods_completed: 4, contacts_completed: 3 }, error: null }
+          : { data: 0, error: null },
+      );
+      f.client.rpc = rpc as never;
+      createAdminClient.mockReturnValue(f.client);
+      fxOk();
+      const body = await (await GET(req("Bearer s3cret"))).json();
+      expect(body.jobs.completePeriods).toEqual({ ok: true, periodsCompleted: 4, contactsCompleted: 3 });
+      const names = rpc.mock.calls.map((c) => (c as unknown as [string])[0]);
+      expect(names.indexOf("complete_expired_periods")).toBeGreaterThanOrEqual(0);
+      expect(names.indexOf("complete_expired_periods")).toBeLessThan(names.indexOf("run_retention"));
+    });
+
+    it("a failure is isolated, has a fixed code and no detail; retention still runs", async () => {
+      const f = fakeAdmin();
+      const rpc = vi.fn(async (name: string) =>
+        name === "complete_expired_periods"
+          ? { data: null, error: { code: "XX000", message: "secret detail" } }
+          : { data: 0, error: null },
+      );
+      f.client.rpc = rpc as never;
+      createAdminClient.mockReturnValue(f.client);
+      fxOk();
+      const res = await GET(req("Bearer s3cret"));
+      const body = await res.json();
+      expect(res.status).toBe(500);
+      expect(body.jobs.completePeriods).toEqual({ ok: false, error: "rpc_failed" });
+      expect(body.jobs.abandonPayments.ok).toBe(true);
+      expect(body.jobs.fxRates.ok).toBe(true);
+      expect(rpc).toHaveBeenCalledWith("run_retention", { p_apply: false });
+      expect(JSON.stringify(body)).not.toContain("secret detail");
+    });
+
+    it("a throwing client is reported as unexpected and malformed data yields zeros", async () => {
+      const f = fakeAdmin();
+      f.client.rpc = vi.fn(async (name: string) => {
+        if (name === "complete_expired_periods") throw new Error("boom with detail");
+        return { data: 0, error: null };
+      }) as never;
+      createAdminClient.mockReturnValue(f.client);
+      fxOk();
+      let body = await (await GET(req("Bearer s3cret"))).json();
+      expect(body.jobs.completePeriods).toEqual({ ok: false, error: "unexpected" });
+      expect(JSON.stringify(body)).not.toContain("boom");
+
+      f.client.rpc = vi.fn(async () => ({ data: "garbage", error: null })) as never;
+      body = await (await GET(req("Bearer s3cret"))).json();
+      expect(body.jobs.completePeriods).toEqual({ ok: true, periodsCompleted: 0, contactsCompleted: 0 });
+    });
+  });
+
   describe("retention job", () => {
     const plan = {
       applied: false,
