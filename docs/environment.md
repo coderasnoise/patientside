@@ -6,6 +6,10 @@
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser + server | anon / publishable key (RLS applies) |
 | `SUPABASE_SERVICE_ROLE_KEY` | server only | admin key, bypasses RLS |
 | `OTP_HMAC_SECRET` | server only | HMAC key for WhatsApp verification codes (`openssl rand -hex 32`) |
+| `IYZICO_API_KEY` | server only | iyzico merchant API key (sandbox keys start with `sandbox-`) |
+| `IYZICO_SECRET_KEY` | server only | iyzico merchant secret key, used to sign requests |
+| `IYZICO_BASE_URL` | server only | iyzico API base URL; empty = sandbox `https://sandbox-api.iyzipay.com` |
+| `NEXT_PUBLIC_SITE_URL` | browser + server | fixed public origin (no trailing slash); builds the iyzico `callbackUrl`, must be https and publicly reachable |
 | `WHATSAPP_PROVIDER` | server only | `console` (default, development only) or a real provider once added |
 
 ## Where the values come from

@@ -3,8 +3,10 @@ import { Suspense } from "react";
 import { AuthShell, FormMessage } from "@/components/auth/ui";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { isConsentFresh } from "@/lib/consent/logic";
-import { isCurrencyCode } from "@/lib/money";
+import { formatMoney, isCurrencyCode } from "@/lib/money";
+import { getPackagePrice } from "@/lib/packages/queries";
 import { createClient } from "@/lib/supabase/server";
+import { PayForm } from "./pay-form";
 
 export const metadata = { title: "Payment | Patientside" };
 
@@ -23,6 +25,7 @@ async function PayContent({ searchParams }: { searchParams: SearchParams }) {
   let userId: string | undefined;
   let latest: string | null = null;
   let failed = false;
+  let price: Awaited<ReturnType<typeof getPackagePrice>> = null;
   try {
     const supabase = await createClient();
     const { data } = await supabase.auth.getUser();
@@ -39,6 +42,7 @@ async function PayContent({ searchParams }: { searchParams: SearchParams }) {
         .limit(1);
       if (error) throw error;
       latest = rows?.[0]?.created_at ?? null;
+      if (packageId && isCurrencyCode(currency)) price = await getPackagePrice(packageId, currency);
     }
   } catch {
     failed = true;
@@ -47,7 +51,16 @@ async function PayContent({ searchParams }: { searchParams: SearchParams }) {
   if (!userId) redirect(`/login?next=${encodeURIComponent(safeNextPath(checkoutUrl))}`);
   if (!packageId || !isCurrencyCode(currency) || !isConsentFresh(latest)) redirect(checkoutUrl);
 
-  return <p className="text-base text-zinc-800">Payment starts here.</p>;
+  if (!price) redirect(checkoutUrl);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-base text-zinc-800">
+        {price.name}: <strong>{formatMoney(price.amountMinor, price.currency)}</strong>
+      </p>
+      <PayForm packageId={price.packageId} currency={price.currency} />
+    </div>
+  );
 }
 
 export default function PayPage({ searchParams }: { searchParams: SearchParams }) {

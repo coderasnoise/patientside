@@ -40,3 +40,31 @@ export function getServiceRoleKey(
 ): string {
   return requireEnv("SUPABASE_SERVICE_ROLE_KEY", source.SUPABASE_SERVICE_ROLE_KEY);
 }
+
+export type IyzicoEnv = { apiKey: string; secretKey: string; baseUrl: string };
+
+// Sandbox is the safe default; production sets IYZICO_BASE_URL=https://api.iyzipay.com.
+export const IYZICO_SANDBOX_BASE_URL = "https://sandbox-api.iyzipay.com";
+
+// Server only. Read lazily (never at module load or build time).
+export function getIyzicoEnv(
+  source: EnvSource = {
+    IYZICO_API_KEY: process.env.IYZICO_API_KEY,
+    IYZICO_SECRET_KEY: process.env.IYZICO_SECRET_KEY,
+    IYZICO_BASE_URL: process.env.IYZICO_BASE_URL,
+  },
+): IyzicoEnv {
+  const base = source.IYZICO_BASE_URL?.trim() || IYZICO_SANDBOX_BASE_URL;
+  return {
+    apiKey: requireEnv("IYZICO_API_KEY", source.IYZICO_API_KEY),
+    secretKey: requireEnv("IYZICO_SECRET_KEY", source.IYZICO_SECRET_KEY),
+    baseUrl: base.replace(/\/+$/, ""),
+  };
+}
+
+// Fixed public origin used to build the iyzico callbackUrl (never the Origin/Host header).
+export function getSiteUrl(
+  source: EnvSource = { NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL },
+): string {
+  return requireEnv("NEXT_PUBLIC_SITE_URL", source.NEXT_PUBLIC_SITE_URL).trim().replace(/\/+$/, "");
+}

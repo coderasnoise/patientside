@@ -250,6 +250,29 @@ describe.skipIf(!enabled)("schema v1 RLS", () => {
       });
     });
 
+    it("service_role can insert a pending payment with a unique provider_token", async () => {
+      await db.as("service_role", async () => {
+        const ins = `insert into public.payments (contact_id, package_id, currency, amount_minor, status, provider_token, provider_conversation_id)
+           values ($1,$2,'TRY',100,'pending','tok-1','conv-1')`;
+        expect((await q(ins, [C.a, PKG_ACTIVE])).rowCount).toBe(1);
+        expect(await db.errorCode(() => q(ins, [C.a, PKG_ACTIVE]))).toBe("23505");
+        const u = await q("update public.payments set status='failed', failure_reason='x' where provider_token='tok-1' and status='pending'");
+        expect(u.rowCount).toBe(1);
+        const again = await q("update public.payments set status='succeeded' where provider_token='tok-1' and status='pending'");
+        expect(again.rowCount).toBe(0);
+      });
+    });
+
+    it("anon and authenticated cannot write provider_token or failure_reason", async () => {
+      for (const u of ["anon", U.patientA, U.employee]) {
+        await db.as(u, async () => {
+          expect(await db.errorCode(() => q("insert into public.payments (contact_id, package_id, currency, amount_minor, provider_token) values ($1,$2,'GBP',1,'t')", [C.a, PKG_ACTIVE]))).toBe("42501");
+          expect(await db.errorCode(() => q("update public.payments set provider_token='x'"))).toBe("42501");
+          expect(await db.errorCode(() => q("update public.payments set failure_reason='x'"))).toBe("42501");
+        });
+      }
+    });
+
     it("employee and patient cannot insert payments", async () => {
       const sql = `insert into public.payments (contact_id, package_id, currency, amount_minor) values ($1,$2,'GBP',1)`;
       for (const u of [U.employee, U.patientA]) {
