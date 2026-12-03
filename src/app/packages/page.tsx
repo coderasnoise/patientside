@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { linkClass } from "@/components/auth/ui";
 import { PackageList } from "@/components/packages/package-list";
 import { countryFromHeaders, resolveCurrency } from "@/lib/currency/suggest";
-import { getActivePackages } from "@/lib/packages/queries";
+import { getPublicPackages } from "@/lib/packages/queries";
 import type { PackageInfo } from "@/lib/packages/mapping";
 
 export const metadata = { title: "Packages | Patientside" };
@@ -18,7 +18,7 @@ async function Packages({ searchParams }: { searchParams: SearchParams }) {
 
   let packages: PackageInfo[] | null = null;
   try {
-    packages = await getActivePackages();
+    packages = await getPublicPackages();
   } catch {
     packages = null;
   }

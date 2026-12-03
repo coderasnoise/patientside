@@ -2,16 +2,18 @@ import { describe, expect, it } from "vitest";
 import { buildMenuItems, isMenuItemActive } from "./menu";
 
 describe("buildMenuItems", () => {
-  it("admins see the team page", () => {
+  it("admins see the team and content pages", () => {
     expect(buildMenuItems("admin")).toEqual([
       { href: "/panel", label: "Genel Bakış" },
       { href: "/panel/hastalar", label: "Hastalar" },
       { href: "/panel/ekip", label: "Ekip" },
+      { href: "/panel/icerik", label: "İçerik" },
     ]);
   });
-  it("employees do not see the team page", () => {
+  it("employees do not see the team or content pages", () => {
     const items = buildMenuItems("employee");
     expect(items.map((i) => i.href)).toEqual(["/panel", "/panel/hastalar"]);
+    expect(items.some((i) => i.href.startsWith("/panel/icerik"))).toBe(false);
   });
 });
 
@@ -24,5 +26,7 @@ describe("isMenuItemActive", () => {
     expect(isMenuItemActive("/panel/hastalar", "/panel/hastalar")).toBe(true);
     expect(isMenuItemActive("/panel/hastalar", "/panel/hastalar/abc")).toBe(true);
     expect(isMenuItemActive("/panel/hastalar", "/panel/hastalarim")).toBe(false);
+    expect(isMenuItemActive("/panel/icerik", "/panel/icerik/paketler/abc")).toBe(true);
+    expect(isMenuItemActive("/panel/icerik", "/panel/icerikx")).toBe(false);
   });
 });

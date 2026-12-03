@@ -1,38 +1,20 @@
 // Lawyer assignment helpers. The cost is ALWAYS in TRY (the company pays lawyers in lira); the database
 // column cost_minor has no currency and stores kurus (minor units).
 
-export const MAX_COST_MINOR = 2_147_483_647; // int column
+import { MAX_MINOR, minorToInput, parseMajorToMinor } from "@/lib/money";
 
-// Parses a TRY amount typed by staff into kurus. Accepts '1.250,50' (Turkish), '1250.5', '1250', '1.250'
-// (thousands dot), '0,5'. Rejects negatives, empty text, letters, more than 2 decimals, and amounts that do
-// not fit the column. Returns null when invalid.
+export const MAX_COST_MINOR = MAX_MINOR; // int column
+
+// Parses a TRY amount typed by staff into kurus ('1.250,50', '1250.5', '1250', '1.250', '0,5'); zero is allowed.
+// Rejects negatives, empty text, letters, more than 2 decimals, and amounts that do not fit the column.
+// Shared implementation: src/lib/money.ts.
 export function parseTryToMinor(raw: unknown): number | null {
-  if (typeof raw !== "string") return null;
-  const s = raw.trim();
-  if (s === "") return null;
-  let normalized: string;
-  if (/^\d+$/.test(s)) {
-    normalized = s;
-  } else if (/^\d{1,3}(\.\d{3})*,\d{1,2}$/.test(s) || /^\d+,\d{1,2}$/.test(s)) {
-    normalized = s.replace(/\./g, "").replace(",", "."); // 1.250,50 -> 1250.50
-  } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
-    normalized = s.replace(/\./g, ""); // 1.250 -> 1250 (Turkish thousands separator)
-  } else if (/^\d+\.\d{1,2}$/.test(s)) {
-    normalized = s; // 1250.5
-  } else {
-    return null;
-  }
-  const [whole, frac = ""] = normalized.split(".");
-  const minor = Number(whole) * 100 + Number(frac.padEnd(2, "0"));
-  if (!Number.isSafeInteger(minor) || minor < 0 || minor > MAX_COST_MINOR) return null;
-  return minor;
+  return parseMajorToMinor(raw);
 }
 
 // For the edit form: 125050 -> '1250,50'. No thousands separator, so the value parses back unchanged.
 export function minorToTryInput(minor: number): string {
-  const whole = Math.floor(minor / 100);
-  const frac = String(minor % 100).padStart(2, "0");
-  return `${whole},${frac}`;
+  return minorToInput(minor);
 }
 
 export function formatTry(minor: number): string {
