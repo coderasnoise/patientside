@@ -96,3 +96,10 @@ If the e-mail already has an auth account, no duplicate is created: the existing
 Disputes: `payments.disputed` is toggled by staff through the existing column grant and staff policy. `search_contacts` is NOT changed; the patient list reads the flag with a separate RLS query. `src/lib/payments/totals.ts` sums succeeded payments per currency and reports disputed ones separately (use it for any total).
 
 **Lawyer cost currency:** `lawyer_assignments.cost_minor` has no currency column. By convention it is ALWAYS entered and stored in **TRY, in kurus** (the company pays lawyers in lira). The panel labels the field "Maliyet (TL)"; parsing/formatting lives in `src/lib/lawyers/validation.ts`. Never mix it with GBP/EUR payment totals.
+
+## Extra package and contiguous extension (task 3.11)
+Staff create an "Ek paket linki" on the patient card: it is just the checkout deep link `<NEXT_PUBLIC_SITE_URL>/checkout?package=<uuid>&currency=<code>` (`src/lib/packages/extraLink.ts`, no token, no DB write). The patient must sign in as themselves, so the payment belongs to their own contact.
+`20260101001100_extend_period.sql` replaces `settle_payment_success` (same grants, return shape, advisor logic) and changes only:
+- **Dates:** `starts_at = greatest(paid_at, max(ends_at) of the contact's ACTIVE periods)`, `ends_at = starts_at + duration_days`. An extra package bought before the current one ends starts when it ends (no days lost); otherwise it starts at `paid_at`. The thank-you page reads `ends_at` of the period of that payment, so it shows the extended date.
+- **First message (decision):** the 24 h rule is once per patient. If the contact has ANY earlier period with `first_message_sent_at` not null, the new period copies the EARLIEST such value and so never enters `first_message_queue()`. A patient without an earlier message is queued as before; the timer always uses `payments.paid_at`, never `starts_at`.
+Tests: `supabase/tests/extend-period.test.ts`.

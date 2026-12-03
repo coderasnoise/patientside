@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AdvisorForm } from "@/components/panel/advisor-form";
 import { Badge } from "@/components/panel/badge";
 import { DisputeToggle, FirstMessageButton } from "@/components/panel/card-actions";
+import { ExtraPackageLink } from "@/components/panel/extra-package-link";
 import { DeleteLawyerButton, LawyerForm } from "@/components/panel/lawyer-form";
 import { SlaBadge } from "@/components/panel/sla-badge";
 import { PageHeading, PanelMessage, panelCardClass, panelFocusRing } from "@/components/panel/ui";
@@ -20,6 +21,8 @@ import {
 import { formatDate } from "@/lib/patients/search";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
 import { formatTry, istanbulDateInput, minorToTryInput } from "@/lib/lawyers/validation";
+import { getSiteUrl } from "@/lib/env";
+import { getActivePackages } from "@/lib/packages/queries";
 import { paymentTotals } from "@/lib/payments/totals";
 import { currentTimeMs } from "@/lib/sla/now";
 import { requireStaff } from "@/lib/staff/context";
@@ -257,6 +260,39 @@ function Payments({ card }: { card: PatientCard }) {
   );
 }
 
+async function ExtraPackageSection() {
+  let packages: Awaited<ReturnType<typeof getActivePackages>> = [];
+  let failed = false;
+  try {
+    packages = await getActivePackages();
+  } catch {
+    failed = true;
+  }
+  let siteUrl: string | null = null;
+  try {
+    siteUrl = getSiteUrl();
+  } catch {
+    siteUrl = null;
+  }
+  const options = packages
+    .filter((p) => Object.keys(p.prices).length > 0)
+    .map((p) => ({ id: p.id, name: p.name, prices: p.prices }));
+  return (
+    <section aria-labelledby="extra-heading" className="flex flex-col gap-3">
+      <h2 id="extra-heading" className={h2}>Ek paket linki</h2>
+      <div className={panelCardClass}>
+        {failed ? (
+          <PanelMessage kind="error">Paketler yüklenemedi. Biraz sonra tekrar deneyin.</PanelMessage>
+        ) : siteUrl === null ? (
+          <PanelMessage kind="error">Site adresi (NEXT_PUBLIC_SITE_URL) ayarlı değil; bağlantı oluşturulamaz.</PanelMessage>
+        ) : (
+          <ExtraPackageLink packages={options} siteUrl={siteUrl} />
+        )}
+      </div>
+    </section>
+  );
+}
+
 async function CardContent({ params }: { params: Promise<{ id: string }> }) {
   const staffUser = await requireStaff();
   const { id } = await params;
@@ -273,6 +309,7 @@ async function CardContent({ params }: { params: Promise<{ id: string }> }) {
     <div className="flex max-w-4xl flex-col gap-8">
       <Header card={card} />
       <Periods card={card} staff={staff} now={currentTimeMs()} isAdmin={staffUser.role === "admin"} />
+      <ExtraPackageSection />
       <Payments card={card} />
     </div>
   );
