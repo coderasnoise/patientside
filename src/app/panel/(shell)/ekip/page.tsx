@@ -43,6 +43,10 @@ async function TeamList() {
                 {m.active ? "Aktif" : "Pasif"}
               </span>
             </p>
+            <p className="text-sm text-zinc-800 dark:text-zinc-200">
+              İki adımlı doğrulama:{" "}
+              <span className="font-medium">{m.mfaEnabled === null ? "Bilinmiyor" : m.mfaEnabled ? "Açık" : "Kapalı"}</span>
+            </p>
           </div>
           <StaffRowControls
             userId={m.userId}

@@ -52,6 +52,7 @@ export function PanelField({
   error,
   hint,
   maxLength,
+  inputMode,
 }: {
   id: string;
   label: string;
@@ -61,6 +62,7 @@ export function PanelField({
   error?: string;
   hint?: string;
   maxLength?: number;
+  inputMode?: "numeric";
 }) {
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
@@ -81,7 +83,11 @@ export function PanelField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         className={panelInputClass}
-        {...(type === "email" ? { inputMode: "email", autoCapitalize: "none", spellCheck: false } : {})}
+        {...(type === "email"
+          ? { inputMode: "email", autoCapitalize: "none", spellCheck: false }
+          : inputMode
+            ? { inputMode }
+            : {})}
       />
       {hint ? (
         <p id={hintId} className="text-sm text-zinc-700 dark:text-zinc-300">

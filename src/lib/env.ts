@@ -100,3 +100,11 @@ export function getCronSecret(
 ): string | undefined {
   return source.CRON_SECRET?.trim() || undefined;
 }
+
+// Server only. Staff two-factor enforcement. Exactly "true" (case-sensitive) turns it ON; anything else or unset = OFF.
+// Even when OFF, a staff member who has enrolled a factor is always asked for a code (see docs/auth.md).
+export function isStaffMfaRequired(
+  source: EnvSource = { REQUIRE_STAFF_MFA: process.env.REQUIRE_STAFF_MFA },
+): boolean {
+  return source.REQUIRE_STAFF_MFA === "true";
+}

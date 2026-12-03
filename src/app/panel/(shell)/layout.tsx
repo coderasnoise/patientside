@@ -12,8 +12,9 @@ export const metadata: Metadata = {
 
 async function PanelFrame({ children }: { children: ReactNode }) {
   // Second line of defence next to proxy.ts: the panel never renders for
-  // anyone who is not an active staff member.
-  const staff = await requireStaff();
+  // anyone who is not an active staff member. The second factor is NOT checked here (so /panel/guvenlik can render
+  // at aal1); every page and action calls requireStaff()/requireAdmin(), which enforce it.
+  const staff = await requireStaff({ skipMfa: true });
   return (
     <div className="flex flex-1 flex-col md:flex-row">
       <PanelNav

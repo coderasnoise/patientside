@@ -7,10 +7,11 @@ import { createClient } from "@/lib/supabase/server";
 // GET /api/panel/payments-export?from=YYYY-MM-DD&to=YYYY-MM-DD  (admin only, max 366 days, Istanbul days)
 // Streams a CSV download (UTF-8 with BOM for Excel). The file contains personal data (name, e-mail, phone).
 // Auth: the signed-in user's own session, checked here again (the proxy is never the only guard).
-// Not signed in -> 401. Signed in but not an active admin -> 404, so nothing reveals that the route exists.
+// Not signed in -> 401. Admin without the second factor (REQUIRE_STAFF_MFA / enrolled) -> 403. Signed in but not an active admin -> 404, so nothing reveals that the route exists.
 export async function GET(request: Request) {
   const access = await getAdminAccess();
   if (access === "login") return Response.json({ error: "unauthorized" }, { status: 401 });
+  if (access === "mfa_required") return Response.json({ error: "mfa_required" }, { status: 403 });
   if (access !== "ok") return new Response("Not found", { status: 404 });
 
   const params = new URL(request.url).searchParams;

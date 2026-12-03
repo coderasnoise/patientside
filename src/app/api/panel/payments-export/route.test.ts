@@ -69,6 +69,14 @@ describe("payments export route", () => {
     expect(createClient).not.toHaveBeenCalled();
   });
 
+  it("403 for an admin whose session lacks the second factor, without touching the database", async () => {
+    getAdminAccess.mockResolvedValue("mfa_required");
+    const res = await GET(url(OK));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "mfa_required" });
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
   it("400 for invalid, reversed or too long ranges", async () => {
     getAdminAccess.mockResolvedValue("ok");
     for (const qs of ["", "?from=2026-03-01", "?from=2026-02-30&to=2026-03-01", "?from=2026-03-31&to=2026-03-01", "?from=2025-01-01&to=2026-03-01"]) {

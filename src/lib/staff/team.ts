@@ -9,7 +9,20 @@ export type TeamMember = {
   email: string | null;
   role: StaffRole;
   active: boolean;
+  // Has a verified two-factor (TOTP) factor. null = could not be read.
+  mfaEnabled: boolean | null;
 };
+
+// Service role read of the user's factors (supabase.auth.admin.mfa.listFactors). Never throws; null = unknown.
+async function hasVerifiedFactor(admin: SupabaseClient, userId: string): Promise<boolean | null> {
+  try {
+    const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
+    if (error || !data) return null;
+    return data.factors.some((f) => f.status === "verified");
+  } catch {
+    return null;
+  }
+}
 
 // The staff table has no e-mail column; e-mails live in auth.users, which only
 // the service role can read. Callers MUST have passed requireAdmin() first.
@@ -25,12 +38,14 @@ export async function listTeam(): Promise<TeamMember[]> {
     (data ?? []).map(async (row): Promise<TeamMember | null> => {
       if (!isStaffRole(row.role)) return null;
       const { data: u } = await admin.auth.admin.getUserById(row.user_id);
+      const mfaEnabled = await hasVerifiedFactor(admin, row.user_id);
       return {
         userId: row.user_id,
         fullName: row.full_name ?? null,
         email: u.user?.email ?? null,
         role: row.role,
         active: Boolean(row.active),
+        mfaEnabled,
       };
     }),
   );

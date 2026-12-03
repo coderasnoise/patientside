@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getIyzicoCallbackUrl, getIyzicoEnv, getServiceRoleKey, getSiteUrl, getSupabasePublicEnv } from "./env";
+import { getIyzicoCallbackUrl, getIyzicoEnv, getServiceRoleKey, getSiteUrl, getSupabasePublicEnv, isStaffMfaRequired } from "./env";
 
 describe("getSupabasePublicEnv", () => {
   it("names the missing URL variable", () => {
@@ -61,5 +61,17 @@ describe("getIyzicoCallbackUrl", () => {
       "https://x.test/api/payments/iyzico/callback?x-vercel-protection-bypass=s",
     );
     expect(getIyzicoCallbackUrl({ ...site, VERCEL_ENV: "preview" })).toBe("https://x.test/api/payments/iyzico/callback");
+  });
+});
+
+describe("isStaffMfaRequired", () => {
+  it("is on only for the exact string true", () => {
+    expect(isStaffMfaRequired({ REQUIRE_STAFF_MFA: "true" })).toBe(true);
+  });
+  it.each(["TRUE", "True", "1", "yes", "", " true", "false"])("REQUIRE_STAFF_MFA=%j stays off", (v) => {
+    expect(isStaffMfaRequired({ REQUIRE_STAFF_MFA: v })).toBe(false);
+  });
+  it("is off when unset", () => {
+    expect(isStaffMfaRequired({})).toBe(false);
   });
 });
