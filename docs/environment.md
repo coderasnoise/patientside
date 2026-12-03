@@ -12,6 +12,7 @@
 | `NEXT_PUBLIC_SITE_URL` | browser + server | fixed public origin (no trailing slash); builds the iyzico `callbackUrl`, must be https and publicly reachable |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | browser + server | business WhatsApp number for the thank-you page button: digits only, E.164 without `+` (e.g. `447700900123`). Optional: if missing or invalid the page shows "We will contact you on WhatsApp shortly" instead of a button (never a broken link). The business number does not exist yet |
 | `CRON_SECRET` | server only | protects `/api/cron/*` (`openssl rand -hex 32`). When set on the Vercel project, Vercel sends `Authorization: Bearer <CRON_SECRET>` with every cron request automatically. Unset = the cron route answers 503 |
+| `RETENTION_APPLY` | server only | `true` (exactly) makes the daily retention job DELETE personal data (stale leads, ended patients) and the auth users of anonymized contacts. Anything else or unset = DRY RUN (only counts, nothing changes). **Keep it off** until the business has confirmed the retention rules with its legal adviser (see `docs/after-company-setup.md`) |
 | `WHATSAPP_PROVIDER` | server only | `console` (default, development only) or a real provider once added |
 
 ## Where the values come from

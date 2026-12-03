@@ -16,8 +16,10 @@ const XML = `<Tarih_Date Tarih="03.12.2026" Date="12/03/2026">
 function fakeAdmin(opts: { rpc?: { data: unknown; error: unknown }; upsertError?: unknown } = {}) {
   const upserts: Array<{ table: string; rows: unknown[]; options: unknown }> = [];
   const rpc = vi.fn(async () => opts.rpc ?? { data: 2, error: null });
+  const deleteUser = vi.fn<(id: string) => Promise<{ error: unknown }>>(async () => ({ error: null }));
   const client = {
     rpc,
+    auth: { admin: { deleteUser } },
     from: (table: string) => ({
       upsert: async (rows: unknown[], options: unknown) => {
         upserts.push({ table, rows, options });
@@ -25,7 +27,7 @@ function fakeAdmin(opts: { rpc?: { data: unknown; error: unknown }; upsertError?
       },
     }),
   };
-  return { client, upserts, rpc };
+  return { client, upserts, rpc, deleteUser };
 }
 
 beforeEach(() => {
@@ -65,6 +67,7 @@ describe("daily cron route", () => {
     expect(body.jobs.abandonPayments).toEqual({ ok: true, abandoned: 2 });
     expect(body.jobs.fxRates).toMatchObject({ ok: true, rateDate: "2026-12-03", currencies: ["GBP", "EUR"] });
     expect(rpc).toHaveBeenCalledWith("abandon_stale_payments");
+    expect(rpc).toHaveBeenCalledWith("run_retention", { p_apply: false });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0][0])).toBe("https://www.tcmb.gov.tr/kurlar/today.xml");
     expect((fetchMock.mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
@@ -144,5 +147,128 @@ describe("daily cron route", () => {
     expect(res.status).toBe(500);
     expect(body.jobs.abandonPayments).toEqual({ ok: false, error: "unexpected" });
     expect(body.jobs.fxRates).toEqual({ ok: false, error: "unexpected" });
+  });
+
+  describe("retention job", () => {
+    const plan = {
+      applied: false,
+      stale_leads: { count: 3, ids: ["11111111-1111-1111-1111-111111111111"] },
+      ended_patients: { count: 2, ids: ["22222222-2222-2222-2222-222222222222"] },
+      stale_unpaid_accounts: 7,
+      pending_auth_deletions: 1,
+    };
+    const applied = {
+      applied: true,
+      deleted_leads: 3,
+      anonymized_patients: 2,
+      skipped: 1,
+      stale_unpaid_accounts: 7,
+      auth_user_ids: ["aaaaaaaa-0000-0000-0000-000000000001", "aaaaaaaa-0000-0000-0000-000000000002"],
+    };
+    const fxOk = () => vi.stubGlobal("fetch", async () => new Response(XML, { status: 200 }));
+    const rpcBy = (fn: string, ret: { data: unknown; error: unknown }) =>
+      vi.fn(async (name: string) => (name === fn ? ret : { data: 0, error: null }));
+
+    it("is a DRY RUN by default: apply false, counts only, no ids, no auth deletion", async () => {
+      const f = fakeAdmin();
+      f.client.rpc = rpcBy("run_retention", { data: plan, error: null }) as never;
+      createAdminClient.mockReturnValue(f.client);
+      fxOk();
+      const body = await (await GET(req("Bearer s3cret"))).json();
+      expect(body.jobs.retention).toEqual({
+        ok: true, apply: false, staleLeads: 3, endedPatients: 2, staleUnpaidAccounts: 7, pendingAuthDeletions: 1,
+      });
+      expect(f.client.rpc).toHaveBeenCalledWith("run_retention", { p_apply: false });
+      expect(f.deleteUser).not.toHaveBeenCalled();
+      expect(JSON.stringify(body)).not.toMatch(/11111111|22222222|aaaaaaaa/);
+    });
+
+    it.each(["TRUE", "1", "yes", "", "false", " true"])("RETENTION_APPLY=%j stays a dry run", async (v) => {
+      vi.stubEnv("RETENTION_APPLY", v);
+      const f = fakeAdmin();
+      createAdminClient.mockReturnValue(f.client);
+      fxOk();
+      await GET(req("Bearer s3cret"));
+      expect(f.client.rpc).toHaveBeenCalledWith("run_retention", { p_apply: false });
+      expect(f.client.rpc).not.toHaveBeenCalledWith("run_retention", { p_apply: true });
+    });
+
+    it("RETENTION_APPLY=true applies, deletes the returned auth users, confirms them and reports counts only", async () => {
+      vi.stubEnv("RETENTION_APPLY", "true");
+      const f = fakeAdmin();
+      const rpc = rpcBy("run_retention", { data: applied, error: null });
+      f.client.rpc = rpc as never;
+      createAdminClient.mockReturnValue(f.client);
+      fxOk();
+      const res = await GET(req("Bearer s3cret"));
+      const body = await res.json();
+      expect(res.status).toBe(200);
+      expect(rpc).toHaveBeenCalledWith("run_retention", { p_apply: true });
+      expect(f.deleteUser.mock.calls.map((c) => c[0])).toEqual(applied.auth_user_ids);
+      expect(rpc).toHaveBeenCalledWith("confirm_auth_deletions", { p_user_ids: applied.auth_user_ids });
+      expect(body.jobs.retention).toEqual({
+        ok: true, apply: true, deletedLeads: 3, anonymizedPatients: 2, skipped: 1, staleUnpaidAccounts: 7,
+        authUsersDeleted: 2, authUsersFailed: 0,
+      });
+      expect(JSON.stringify(body)).not.toContain("aaaaaaaa");
+    });
+
+    it("tolerates 'user not found' (counts as deleted) but reports other failures, keeping them queued", async () => {
+      vi.stubEnv("RETENTION_APPLY", "true");
+      const f = fakeAdmin();
+      const rpc = rpcBy("run_retention", { data: applied, error: null });
+      f.client.rpc = rpc as never;
+      f.deleteUser.mockImplementationOnce(async () => ({ error: { status: 404, code: "user_not_found" } }));
+      f.deleteUser.mockImplementationOnce(async () => ({ error: { status: 500, code: "unexpected_failure" } }));
+      createAdminClient.mockReturnValue(f.client);
+      fxOk();
+      const res = await GET(req("Bearer s3cret"));
+      const body = await res.json();
+      expect(res.status).toBe(500);
+      expect(body.jobs.retention).toEqual({ ok: false, error: "auth_delete_failed" });
+      expect(rpc).toHaveBeenCalledWith("confirm_auth_deletions", { p_user_ids: [applied.auth_user_ids[0]] });
+      // the other jobs are unaffected
+      expect(body.jobs.fxRates.ok).toBe(true);
+      expect(body.jobs.abandonPayments.ok).toBe(true);
+    });
+
+    it("an auth client that throws does not stop anything", async () => {
+      vi.stubEnv("RETENTION_APPLY", "true");
+      const f = fakeAdmin();
+      f.client.rpc = rpcBy("run_retention", { data: applied, error: null }) as never;
+      f.deleteUser.mockImplementation(async () => {
+        throw new Error("network with user a@b.c");
+      });
+      createAdminClient.mockReturnValue(f.client);
+      fxOk();
+      const body = await (await GET(req("Bearer s3cret"))).json();
+      expect(body.jobs.retention).toEqual({ ok: false, error: "auth_delete_failed" });
+      expect(JSON.stringify(body)).not.toContain("a@b.c");
+    });
+
+    it("a failing retention rpc is reported with a fixed code, without detail, and does not stop the others", async () => {
+      const f = fakeAdmin();
+      f.client.rpc = rpcBy("run_retention", { data: null, error: { code: "XX000", message: "secret detail" } }) as never;
+      createAdminClient.mockReturnValue(f.client);
+      fxOk();
+      const res = await GET(req("Bearer s3cret"));
+      const body = await res.json();
+      expect(res.status).toBe(500);
+      expect(body.jobs.retention).toEqual({ ok: false, error: "rpc_failed" });
+      expect(body.jobs.fxRates.ok).toBe(true);
+      expect(JSON.stringify(body)).not.toContain("secret detail");
+    });
+
+    it("never logs ids or personal data", async () => {
+      vi.stubEnv("RETENTION_APPLY", "true");
+      const f = fakeAdmin();
+      f.client.rpc = rpcBy("run_retention", { data: applied, error: null }) as never;
+      f.deleteUser.mockImplementation(async () => ({ error: { status: 500 } }));
+      createAdminClient.mockReturnValue(f.client);
+      fxOk();
+      await GET(req("Bearer s3cret"));
+      const logged = JSON.stringify((console.error as unknown as { mock: { calls: unknown[] } }).mock.calls);
+      expect(logged).not.toContain("aaaaaaaa");
+    });
   });
 });

@@ -28,6 +28,11 @@ async function AccountDetails({ phoneVerified }: { phoneVerified: boolean }) {
           View packages
         </Link>
       </p>
+      <p className="text-base text-zinc-800">
+        <Link href="/account/delete" className={linkClass}>
+          Delete my account
+        </Link>
+      </p>
       <form action={logOut}>
         <button type="submit" className={secondaryButtonClass}>
           Log out

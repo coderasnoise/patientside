@@ -1,9 +1,9 @@
 import { authorizeCron } from "@/lib/cron/auth";
-import { runAbandonStalePayments, runFxRatesJob, type JobResult } from "@/lib/cron/jobs";
+import { runAbandonStalePayments, runFxRatesJob, runRetention, type JobResult } from "@/lib/cron/jobs";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // ONE daily Vercel cron (vercel.json, 03:00 UTC; Hobby plans allow only a few daily crons). It runs, independently
-// of each other, (1) abandon_stale_payments and (2) the TCMB FX rate fetch. A failure of one never stops the other.
+// of each other, (1) abandon_stale_payments and (2) the TCMB FX rate fetch and (3) the retention job (DRY RUN unless RETENTION_APPLY=true; counts only in the response). A failure of one never stops the other.
 // Auth: Authorization: Bearer <CRON_SECRET> (Vercel adds it automatically). The body only has job names and
 // fixed result codes, never secrets. HTTP 500 when any job failed so the run shows as failed in Vercel.
 async function guarded<T extends object>(job: () => Promise<JobResult<T>>): Promise<JobResult<T>> {
@@ -21,6 +21,10 @@ export async function GET(request: Request) {
   const abandonPayments = await guarded(() => runAbandonStalePayments(createAdminClient));
   const fxRates = await guarded(() => runFxRatesJob(createAdminClient));
 
-  const allOk = abandonPayments.ok && fxRates.ok;
-  return Response.json({ ok: allOk, jobs: { abandonPayments, fxRates } }, { status: allOk ? 200 : 500 });
+  // Deletes personal data when applying: stays a dry run until the business confirmed the rules with its legal adviser.
+  const apply = process.env.RETENTION_APPLY === "true";
+  const retention = await guarded(() => runRetention(createAdminClient, apply));
+
+  const allOk = abandonPayments.ok && fxRates.ok && retention.ok;
+  return Response.json({ ok: allOk, jobs: { abandonPayments, fxRates, retention } }, { status: allOk ? 200 : 500 });
 }
