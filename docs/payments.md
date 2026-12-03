@@ -7,11 +7,52 @@
    admin client, calls iyzico **initialize**, stores `provider_token`, and redirects to iyzico's hosted `paymentPageUrl`.
 3. iyzico POSTs `token` to `${NEXT_PUBLIC_SITE_URL}/api/payments/iyzico/callback`. The route uses no cookies: it finds the
    row by token, calls iyzico **retrieve** with that token, compares `conversationId`/`basketId`, `paidPrice` and
-   `currency` with OUR row, then conditionally updates (`where status = 'pending'`, so repeats are no-ops).
+   `currency` with OUR row, then settles through the RPCs below (repeats are no-ops).
    It always answers `303 -> /checkout/result?payment=<id>`.
 4. `/checkout/result` reads the row through the user's session (RLS) and shows paid / confirming / failed.
-   Service-period creation (2.10) and the webhook (2.9) are NOT done here; a payment left `pending` (iyzico unreachable,
-   or `fraudStatus` 0 = in review) is for the webhook to settle.
+   For a succeeded payment it also shows the access end date from the user's `service_periods` row (RLS). Nothing is promised about messaging yet.
+   A payment left `pending` (iyzico unreachable, or `fraudStatus` 0 = in review) is for the webhook to settle.
+
+## Settlement (tasks 2.9-2.11): ONE path for callback and webhook
+`settlePayment` (`src/lib/payments/settle.ts`): load the row, call iyzico **retrieve**, `decidePayment` (unchanged), then exactly one of two
+`SECURITY DEFINER` RPCs (migration `20260101000500_settle_payment.sql`, executable only by `service_role`):
+- `settle_payment_success(payment_id, provider_payment_id, paid_at default clock_timestamp())`, one transaction: `SELECT ... FOR UPDATE` on the
+  payment; already `succeeded` -> `{"status":"already_settled","service_period_id"}` with no change; otherwise marks it `succeeded`
+  (`provider_payment_id`, `paid_at`, `failure_reason = null`), inserts the `service_periods` row (`starts_at = paid_at`,
+  `ends_at = paid_at + duration_days`, `active`) with `ON CONFLICT (payment_id) DO NOTHING` (UNIQUE(payment_id) = a duplicate can never create a
+  second period) and sets the contact `lead -> patient`. Returns `settled`, `not_found`, `conflict` (another payment already owns that
+  `provider_payment_id`, nothing changes) or `not_settleable`.
+- `fail_payment(payment_id, reason)`: moves only a `pending` row to `failed` (else `{"status":"unchanged"}`).
+- **Decision:** a late success may settle `pending`, `failed` or `abandoned` payments (we may have marked one failed after a timeout/iyzico hiccup),
+  but NOT `failed` with `failure_reason` `amount_mismatch` or `fraud_rejected`, and not `disputed`. The TypeScript layer mirrors this: such rows are not re-retrieved;
+  other `failed` rows are re-verified with iyzico like pending ones.
+- Duplicate protection (2.11): row lock + `already_settled` + UNIQUE(payment_id) on periods + UNIQUE(provider_payment_id) (caught as `conflict`).
+
+## Webhook (task 2.9)
+`POST ${NEXT_PUBLIC_SITE_URL}/api/payments/iyzico/webhook`, JSON body, handled in `src/app/api/payments/iyzico/webhook/route.ts`.
+**Set this exact URL in the iyzico merchant panel** (docs: Settings > Merchant Settings > Merchant Notifications, HTTPS required;
+Turkish panel: Ayarlar > Firma Ayarlari > Isyeri Bildirimleri):
+
+    ${NEXT_PUBLIC_SITE_URL}/api/payments/iyzico/webhook
+
+Preview deployments: Vercel Deployment Protection blocks iyzico's server-to-server POST. The panel URL is one fixed string, so for a preview
+append `?x-vercel-protection-bypass=<VERCEL_AUTOMATION_BYPASS_SECRET>` to the URL you enter in the panel (the same mechanism
+`getIyzicoCallbackUrl` uses for the callback; it is not added automatically because the panel URL is set by hand). Never do this for production.
+Remember the panel holds one notification URL per merchant, so sandbox and live need their own merchant accounts' settings.
+
+Handling, in order:
+1. Read JSON; unparseable/missing signed fields -> 400 (no DB access).
+2. Verify header `X-IYZ-SIGNATURE-V3` with a constant-time comparison; invalid/missing -> **401, no DB access, no iyzico call**.
+3. Not (`iyziEventType = CHECKOUT_FORM_AUTH` and `status = SUCCESS`) -> 200 and ignored (a FAILURE notification never changes state; only retrieve/callback decide failures).
+4. Find the payment by `token` (fallback: `paymentConversationId` = our payment id), then run the SAME retrieve + `decidePayment` + RPC settlement as the callback.
+   The payload is never trusted for amount or status.
+5. 200 for settled / already settled / unknown payment / ignored; **503** if iyzico retrieve is unreachable or answered unparseably; **500** on DB errors (so iyzico retries); 503 if env is missing.
+Logs contain only the outcome label and our payment id (no secrets, tokens, card data).
+
+Signature (HPP / Checkout Form format): `hex(HMAC-SHA256(key = secretKey, data = secretKey + iyziEventType + iyziPaymentId + token + paymentConversationId + status))`.
+Payload fields: `paymentConversationId, merchantId, token, status, iyziReferenceCode, iyziEventType, iyziEventTime, iyziPaymentId`.
+Statuses: FAILURE, SUCCESS, INIT_THREEDS, CALLBACK_THREEDS, BKM_POS_SELECTED, INIT_APM, INIT_BANK_TRANSFER, INIT_CREDIT, PENDING_CREDIT, INIT_CONTACTLESS.
+Event types: CHECKOUT_FORM_AUTH, BANK_TRANSFER_AUTH, BKM_AUTH, BALANCE, CONTACTLESS_AUTH, CONTACTLESS_REFUND, CREDIT_PAYMENT_AUTH, CREDIT_PAYMENT_PENDING, CREDIT_PAYMENT_INIT, PWI_TKN_FUND, PWI_TKN_AUTH, PWI_TKN_THREEDS_AUTH.
 
 ## Decisions
 - **No `iyzipay` npm package.** Signing is ~15 lines of `node:crypto` plus `fetch`; it is fully unit-testable and avoids
@@ -36,6 +77,10 @@
 Endpoints (POST, JSON): initialize `/payment/iyzipos/checkoutform/initialize/auth/ecom`, retrieve `/payment/iyzipos/checkoutform/auth/ecom/detail`.
 IYZWSv2: `Authorization: IYZWSv2 base64("apiKey:<k>&randomKey:<r>&signature:<hex hmac-sha256(secret, r + uriPath + body)>")`, plus `x-iyzi-rnd: <r>`.
 
+- https://docs.iyzico.com/en/advanced/webhook.md (webhook format, signature, retries)
+- https://docs.iyzico.com/sss/webhook.md (TR FAQ: panel setup, signature activation)
+- https://docs.iyzico.com/en/advanced/fraud-notifications.md (listed in the index, NOT read)
+
 ## Assumptions NOT confirmed (no live call was possible)
 - **Signing known-answer test:** the docs publish example signatures but not the secret key, so tests are self-consistent
   (plus an RFC 4231 HMAC vector), not an official vector.
@@ -49,3 +94,14 @@ IYZWSv2: `Authorization: IYZWSv2 base64("apiKey:<k>&randomKey:<r>&signature:<hex
   ids/amount/currency, a `paymentId`, and `paymentStatus` (when present) equal to `SUCCESS`.
 - The exact callback body is only documented as containing `token`; we read only `token`.
 - Sandbox URL of `paymentPageUrl` host is assumed to be under `iyzipay.com` (docs example: `sandbox-cfpayment.iyzipay.com`).
+
+### Webhook assumptions (not confirmed live)
+- **No official signature test vector:** the docs give no example secret/signature for the HPP format, so tests are self-consistent with the documented concatenation.
+- **V3 must be enabled per account:** the docs say `X-IYZ-SIGNATURE-V3` needs the webhook-signature feature activated by iyzico (entegrasyon@iyzico.com). Until it is, no signature arrives and every webhook is answered 401. The older `X-Iyz-Signature`/`-V2` headers are deliberately NOT accepted.
+- **HMAC key:** the docs' Node sample uses `secretKey` as both HMAC key and as the first part of the data; the HPP sample was only described, not seen verbatim. If live signatures never verify, test key-only vs key+data first.
+- **Retry policy is self-contradictory in the docs:** first notification 10-15 s after the payment, then every 15 minutes until a `2xx`, and also "stops after 3 attempts". Hence our 5xx only when a retry can help; a payment still `pending` after that is not recovered automatically (a reconciliation job would be a later task).
+- The docs show no JSON example for the Checkout Form format; field types are assumed (`iyziPaymentId` and `iyziEventTime` numeric, accepted as number or string; ids above 2^53 would lose precision after `JSON.parse`).
+- Whether the webhook `token` equals the `token` returned by initialize, and `paymentConversationId` our `conversationId`, is assumed from the field names.
+- Whether a webhook fires for fraud-review approvals (`fraudStatus` 0 -> 1), and what `fraud-notifications` carries, is unknown; a payment in review stays `pending` and a 200 is returned for it.
+- Only an iyzico-originated TLS request is assumed; we do not IP-allowlist (iyzico publishes no IPs in the pages read).
+- The webhook may reach us before or at the same time as the browser callback: both run the same locked RPC, so the second sees `already_settled`.

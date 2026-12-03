@@ -57,3 +57,6 @@ Not yet checked on the hosted project: row-level behaviour with real JWTs (table
 
 ## Consent records
 `20260101000300_consent_records.sql` adds `consent_records`, an append-only audit of the checkout boxes (one row per box shown, granted true/false, with `text_version` from `src/lib/consent/texts.ts`). RLS: patients select own rows, staff select all; no insert/update/delete for `anon`/`authenticated`, so only `service_role` (server action) writes.
+
+## Payment settlement
+`20260101000500_settle_payment.sql` adds `public.settle_payment_success(payment_id, provider_payment_id, paid_at)` and `public.fail_payment(payment_id, reason)` (`SECURITY DEFINER`, `search_path = ''`, `service_role` only). Settlement locks the payment row, is idempotent (`already_settled`), creates exactly one `service_periods` row (`ends_at = paid_at + duration_days`, UNIQUE(payment_id)), promotes `lead` contacts to `patient`, and refuses `amount_mismatch`/`fraud_rejected`/`disputed` payments. Details: `docs/payments.md`. Tests: `supabase/tests/settle-payment.test.ts`.

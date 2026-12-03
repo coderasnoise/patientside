@@ -9,10 +9,15 @@ export const metadata = { title: "Payment result | Patientside" };
 type SearchParams = Promise<{ payment?: string | string[] }>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
 async function ResultContent({ searchParams }: { searchParams: SearchParams }) {
   const id = first((await searchParams).payment);
   let status: string | null = null;
   let retry: string | null = null;
+  let accessUntil: string | null = null;
   let errored = false;
   if (isUuid(id)) {
     try {
@@ -29,6 +34,15 @@ async function ResultContent({ searchParams }: { searchParams: SearchParams }) {
         if (data) {
           status = data.status;
           retry = `/checkout/pay?${new URLSearchParams({ package: data.package_id, currency: data.currency })}`;
+          if (data.status === "succeeded") {
+            // RLS: a patient only sees their own service periods. A missing row is not an error.
+            const { data: period } = await supabase
+              .from("service_periods")
+              .select("ends_at")
+              .eq("payment_id", id)
+              .maybeSingle();
+            if (period?.ends_at) accessUntil = formatDate(period.ends_at);
+          }
         }
       }
     } catch {
@@ -48,7 +62,12 @@ async function ResultContent({ searchParams }: { searchParams: SearchParams }) {
     );
   }
   if (status === "succeeded") {
-    return <FormMessage kind="info">Payment received. Thank you.</FormMessage>;
+    return (
+      <>
+        <FormMessage kind="info">Payment received. Thank you.</FormMessage>
+        {accessUntil && <p className="text-base text-zinc-800">Your access period runs until {accessUntil}.</p>}
+      </>
+    );
   }
   if (status === "pending") {
     return (

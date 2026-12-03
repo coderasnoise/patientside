@@ -7,53 +7,82 @@ type Res<T> = PromiseLike<{ data: T; error: unknown }>;
 export type PaymentsDb = {
   from(table: "payments"): {
     select(cols: string): { eq(c: string, v: string): { maybeSingle(): Res<Record<string, unknown> | null> } };
-    update(values: Record<string, unknown>): {
-      eq(c: string, v: string): { eq(c: string, v: string): { select(cols: string): Res<unknown[] | null> } };
-    };
   };
+  rpc(fn: "settle_payment_success" | "fail_payment", args: Record<string, unknown>): Res<unknown>;
 };
 
-export type SettleOutcome = { paymentId: string | null; decision: Decision | { action: "unknown_token" } };
+export type PaymentLookup = { token: string } | { id: string };
 
-// Handles an iyzico callback. Identifies the payment ONLY by the token; the outcome comes from
-// iyzico's retrieve endpoint (fetchResult), never from posted fields. The update is conditional
-// on status='pending', so repeated callbacks are idempotent.
-export async function settleByToken(
+export type SettleOutcome = {
+  paymentId: string | null;
+  decision: Decision | { action: "unknown_token" };
+  /** false when iyzico's retrieve call could not be completed (a retry may help). */
+  retrieved: boolean;
+  /** `status` returned by the settlement RPC, when one was called. */
+  rpcStatus?: string;
+};
+
+// Failure reasons that must never be overturned by a later "success" signal.
+const FINAL_FAILURES = new Set(["amount_mismatch", "fraud_rejected"]);
+
+// A payment we marked failed (e.g. iyzico hiccup) may still turn out paid, so it is re-verified
+// like a pending one. The database function enforces the same rule.
+function isOpen(status: string, reason: unknown): boolean {
+  return status === "pending" || (status === "failed" && !(typeof reason === "string" && FINAL_FAILURES.has(reason)));
+}
+
+function rpcStatusOf(data: unknown): string | undefined {
+  return typeof data === "object" && data !== null && typeof (data as { status?: unknown }).status === "string"
+    ? (data as { status: string }).status
+    : undefined;
+}
+
+// THE settlement path, shared by the browser callback and the webhook. Identifies the payment by
+// token (callback) or id (webhook fallback); the outcome comes from iyzico's retrieve endpoint
+// (fetchResult), never from posted fields. All state changes go through the atomic RPCs, so
+// repeats and races are idempotent.
+export async function settlePayment(
+  db: PaymentsDb,
+  lookup: PaymentLookup,
+  fetchResult: (token: string, paymentId: string) => Promise<RetrieveResult | null>,
+): Promise<SettleOutcome> {
+  const key = "token" in lookup ? "provider_token" : "id";
+  const value = "token" in lookup ? lookup.token : lookup.id;
+  const { data: row, error } = await db
+    .from("payments")
+    .select("id, status, amount_minor, currency, failure_reason, provider_token")
+    .eq(key, value)
+    .maybeSingle();
+  if (error) throw new Error("payment lookup failed");
+  if (!row) return { paymentId: null, decision: { action: "unknown_token" }, retrieved: true };
+
+  const id = String(row.id);
+  const token = typeof row.provider_token === "string" && row.provider_token !== "" ? row.provider_token : null;
+  if (!isCurrencyCode(row.currency) || typeof row.amount_minor !== "number" || !token) {
+    return { paymentId: id, decision: { action: "none", why: "undecided" }, retrieved: true };
+  }
+  const status = String(row.status);
+  if (!isOpen(status, row.failure_reason)) {
+    return { paymentId: id, decision: { action: "none", why: "not_pending" }, retrieved: true }; // no iyzico call needed
+  }
+
+  const result = await fetchResult(token, id);
+  // decidePayment only acts on 'pending'; a re-openable failed row is judged as if pending.
+  const decision = decidePayment({ id, status: "pending", amountMinor: row.amount_minor, currency: row.currency }, result);
+  if (decision.action === "none") return { paymentId: id, decision, retrieved: result !== null && result.kind !== "invalid" };
+
+  const { data, error: rpcError } =
+    decision.action === "succeed"
+      ? await db.rpc("settle_payment_success", { p_payment_id: id, p_provider_payment_id: decision.providerPaymentId })
+      : await db.rpc("fail_payment", { p_payment_id: id, p_reason: decision.reason });
+  if (rpcError) throw new Error("payment settlement failed");
+  return { paymentId: id, decision, retrieved: true, rpcStatus: rpcStatusOf(data) };
+}
+
+export function settleByToken(
   db: PaymentsDb,
   token: string,
   fetchResult: (token: string, paymentId: string) => Promise<RetrieveResult | null>,
-  nowIso: string = new Date().toISOString(),
 ): Promise<SettleOutcome> {
-  const { data: row, error } = await db
-    .from("payments")
-    .select("id, status, amount_minor, currency")
-    .eq("provider_token", token)
-    .maybeSingle();
-  if (error) throw new Error("payment lookup failed");
-  if (!row) return { paymentId: null, decision: { action: "unknown_token" } };
-
-  const id = String(row.id);
-  if (!isCurrencyCode(row.currency) || typeof row.amount_minor !== "number") {
-    return { paymentId: id, decision: { action: "none", why: "undecided" } };
-  }
-  const payment = { id, status: String(row.status), amountMinor: row.amount_minor, currency: row.currency };
-  if (payment.status !== "pending") {
-    return { paymentId: id, decision: { action: "none", why: "not_pending" } }; // no iyzico call needed
-  }
-
-  const decision = decidePayment(payment, await fetchResult(token, id));
-  if (decision.action === "none") return { paymentId: id, decision };
-
-  const values =
-    decision.action === "succeed"
-      ? { status: "succeeded", provider_payment_id: decision.providerPaymentId, paid_at: nowIso, failure_reason: null }
-      : { status: "failed", failure_reason: decision.reason };
-  const { error: updateError } = await db
-    .from("payments")
-    .update(values)
-    .eq("id", id)
-    .eq("status", "pending")
-    .select("id");
-  if (updateError) throw new Error("payment update failed");
-  return { paymentId: id, decision };
+  return settlePayment(db, { token }, fetchResult);
 }
