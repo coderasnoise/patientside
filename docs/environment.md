@@ -6,6 +6,12 @@
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser + server | anon / publishable key (RLS applies) |
 | `SUPABASE_SERVICE_ROLE_KEY` | server only | admin key, bypasses RLS |
 | `OTP_HMAC_SECRET` | server only | HMAC key for WhatsApp verification codes (`openssl rand -hex 32`) |
+| `IYZICO_API_KEY` | server only | iyzico merchant API key (sandbox keys start with `sandbox-`) |
+| `IYZICO_SECRET_KEY` | server only | iyzico merchant secret key, used to sign requests |
+| `IYZICO_BASE_URL` | server only | iyzico API base URL; empty = sandbox `https://sandbox-api.iyzipay.com` |
+| `NEXT_PUBLIC_SITE_URL` | browser + server | fixed public origin (no trailing slash); builds the iyzico `callbackUrl`, must be https and publicly reachable |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | browser + server | business WhatsApp number for the thank-you page button: digits only, E.164 without `+` (e.g. `447700900123`). Optional: if missing or invalid the page shows "We will contact you on WhatsApp shortly" instead of a button (never a broken link). The business number does not exist yet |
+| `CRON_SECRET` | server only | protects `/api/cron/*` (`openssl rand -hex 32`). When set on the Vercel project, Vercel sends `Authorization: Bearer <CRON_SECRET>` with every cron request automatically. Unset = the cron route answers 503 |
 | `WHATSAPP_PROVIDER` | server only | `console` (default, development only) or a real provider once added |
 
 ## Where the values come from

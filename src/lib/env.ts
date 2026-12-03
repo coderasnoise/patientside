@@ -40,3 +40,63 @@ export function getServiceRoleKey(
 ): string {
   return requireEnv("SUPABASE_SERVICE_ROLE_KEY", source.SUPABASE_SERVICE_ROLE_KEY);
 }
+
+export type IyzicoEnv = { apiKey: string; secretKey: string; baseUrl: string };
+
+// Sandbox is the safe default; production sets IYZICO_BASE_URL=https://api.iyzipay.com.
+export const IYZICO_SANDBOX_BASE_URL = "https://sandbox-api.iyzipay.com";
+
+// Server only. Read lazily (never at module load or build time).
+export function getIyzicoEnv(
+  source: EnvSource = {
+    IYZICO_API_KEY: process.env.IYZICO_API_KEY,
+    IYZICO_SECRET_KEY: process.env.IYZICO_SECRET_KEY,
+    IYZICO_BASE_URL: process.env.IYZICO_BASE_URL,
+  },
+): IyzicoEnv {
+  const base = source.IYZICO_BASE_URL?.trim() || IYZICO_SANDBOX_BASE_URL;
+  return {
+    apiKey: requireEnv("IYZICO_API_KEY", source.IYZICO_API_KEY),
+    secretKey: requireEnv("IYZICO_SECRET_KEY", source.IYZICO_SECRET_KEY),
+    baseUrl: base.replace(/\/+$/, ""),
+  };
+}
+
+// Fixed public origin used to build the iyzico callbackUrl (never the Origin/Host header).
+export function getSiteUrl(
+  source: EnvSource = { NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL },
+): string {
+  return requireEnv("NEXT_PUBLIC_SITE_URL", source.NEXT_PUBLIC_SITE_URL).trim().replace(/\/+$/, "");
+}
+
+// iyzico POSTs the callback without a Vercel login, so on preview deployments
+// (behind Vercel Deployment Protection) the callback carries the project's
+// automation bypass secret. Never added in production or local development.
+export function getIyzicoCallbackUrl(
+  source: EnvSource = {
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    VERCEL_AUTOMATION_BYPASS_SECRET: process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
+  },
+): string {
+  const url = `${getSiteUrl(source)}/api/payments/iyzico/callback`;
+  const bypass = source.VERCEL_AUTOMATION_BYPASS_SECRET?.trim();
+  if (source.VERCEL_ENV !== "preview" || !bypass) return url;
+  return `${url}?x-vercel-protection-bypass=${encodeURIComponent(bypass)}`;
+}
+
+// Public business WhatsApp number: digits only, E.164 without "+" (e.g. 447700900123). Optional:
+// when missing the thank-you page shows a fallback line instead of a button. Referenced statically
+// so Next.js can inline it. Validation lives in src/lib/whatsapp/link.ts.
+export function getWhatsAppNumber(
+  source: EnvSource = { NEXT_PUBLIC_WHATSAPP_NUMBER: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER },
+): string | undefined {
+  return source.NEXT_PUBLIC_WHATSAPP_NUMBER?.trim() || undefined;
+}
+
+// Server only. Shared secret for /api/cron/*; Vercel sends it as "Authorization: Bearer <value>".
+export function getCronSecret(
+  source: EnvSource = { CRON_SECRET: process.env.CRON_SECRET },
+): string | undefined {
+  return source.CRON_SECRET?.trim() || undefined;
+}

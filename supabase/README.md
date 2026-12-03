@@ -54,3 +54,16 @@ are `SECURITY DEFINER` (`search_path = ''`) and executable **only by `service_ro
 Security advisor note (WARN, intentional): `public.is_staff()` and `public.is_admin()` are `SECURITY DEFINER` and callable by `authenticated` through `/rpc`. The policies need them, and they only return the caller's own role information.
 
 Not yet checked on the hosted project: row-level behaviour with real JWTs (tables are empty). Do this with seed data and real auth users in Sprint 2.
+
+## Consent records
+`20260101000300_consent_records.sql` adds `consent_records`, an append-only audit of the checkout boxes (one row per box shown, granted true/false, with `text_version` from `src/lib/consent/texts.ts`). RLS: patients select own rows, staff select all; no insert/update/delete for `anon`/`authenticated`, so only `service_role` (server action) writes.
+
+## Payment settlement
+`20260101000500_settle_payment.sql` adds `public.settle_payment_success(payment_id, provider_payment_id, paid_at)` and `public.fail_payment(payment_id, reason)` (`SECURITY DEFINER`, `search_path = ''`, `service_role` only). Settlement locks the payment row, is idempotent (`already_settled`), creates exactly one `service_periods` row (`ends_at = paid_at + duration_days`, UNIQUE(payment_id)), promotes `lead` contacts to `patient`, and refuses `amount_mismatch`/`fraud_rejected`/`disputed` payments. Details: `docs/payments.md`. Tests: `supabase/tests/settle-payment.test.ts`.
+
+## Abandoned payments
+`20260101000600_abandoned_payments.sql` adds `public.abandon_stale_payments(p_older_than interval default '2 hours')` (`SECURITY DEFINER`, `search_path = ''`, `service_role` only): `pending` payments older than the interval become `abandoned` (`failure_reason = 'abandoned_timeout'`); returns the count, idempotent. Called daily by `/api/cron/abandon-payments` (see `docs/payments.md`). A late success may still settle an `abandoned` payment.
+
+View `public.abandoned_payment_leads` (`security_invoker = true`, `select` for `authenticated` only) joins abandoned payments with the contact (`full_name`, `email`, `phone_e164`, `payment_followup_consent`, `created_at`) and the package name. RLS of the caller applies: staff see all rows, a patient only their own.
+**Rule: staff may only CONTACT an abandoned-payment lead when `payment_followup_consent` is true.** The view lists everyone so staff can see the volume, but any message/call must be gated on that flag (enforce it in the Sprint 3 UI/actions).
+Tests: `supabase/tests/abandoned-payments.test.ts`.

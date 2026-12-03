@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getServiceRoleKey, getSupabasePublicEnv } from "./env";
+import { getIyzicoCallbackUrl, getIyzicoEnv, getServiceRoleKey, getSiteUrl, getSupabasePublicEnv } from "./env";
 
 describe("getSupabasePublicEnv", () => {
   it("names the missing URL variable", () => {
@@ -33,5 +33,33 @@ describe("getServiceRoleKey", () => {
   });
   it("returns the key when present", () => {
     expect(getServiceRoleKey({ SUPABASE_SERVICE_ROLE_KEY: "s" })).toBe("s");
+  });
+});
+
+describe("iyzico env", () => {
+  it("defaults to the sandbox base URL and requires keys", () => {
+    expect(getIyzicoEnv({ IYZICO_API_KEY: "a", IYZICO_SECRET_KEY: "b" }).baseUrl).toBe("https://sandbox-api.iyzipay.com");
+    expect(() => getIyzicoEnv({ IYZICO_API_KEY: "a" })).toThrow("IYZICO_SECRET_KEY");
+    expect(getIyzicoEnv({ IYZICO_API_KEY: "a", IYZICO_SECRET_KEY: "b", IYZICO_BASE_URL: "https://api.iyzipay.com/" }).baseUrl).toBe("https://api.iyzipay.com");
+  });
+  it("site url is required and trimmed", () => {
+    expect(() => getSiteUrl({})).toThrow("NEXT_PUBLIC_SITE_URL");
+    expect(getSiteUrl({ NEXT_PUBLIC_SITE_URL: "https://x.test/" })).toBe("https://x.test");
+  });
+});
+
+describe("getIyzicoCallbackUrl", () => {
+  const site = { NEXT_PUBLIC_SITE_URL: "https://x.test/" };
+  it("is the plain callback outside preview", () => {
+    expect(getIyzicoCallbackUrl({ ...site, VERCEL_ENV: "production", VERCEL_AUTOMATION_BYPASS_SECRET: "s" })).toBe(
+      "https://x.test/api/payments/iyzico/callback",
+    );
+    expect(getIyzicoCallbackUrl(site)).toBe("https://x.test/api/payments/iyzico/callback");
+  });
+  it("adds the protection bypass on preview when the secret is set", () => {
+    expect(getIyzicoCallbackUrl({ ...site, VERCEL_ENV: "preview", VERCEL_AUTOMATION_BYPASS_SECRET: "s" })).toBe(
+      "https://x.test/api/payments/iyzico/callback?x-vercel-protection-bypass=s",
+    );
+    expect(getIyzicoCallbackUrl({ ...site, VERCEL_ENV: "preview" })).toBe("https://x.test/api/payments/iyzico/callback");
   });
 });
