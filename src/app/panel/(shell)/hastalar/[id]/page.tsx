@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AdvisorForm } from "@/components/panel/advisor-form";
 import { Badge } from "@/components/panel/badge";
+import { DisputeToggle, FirstMessageButton } from "@/components/panel/card-actions";
+import { DeleteLawyerButton, LawyerForm } from "@/components/panel/lawyer-form";
+import { SlaBadge } from "@/components/panel/sla-badge";
 import { PageHeading, PanelMessage, panelCardClass, panelFocusRing } from "@/components/panel/ui";
 import { getPatientCard, listStaffDirectory, type PatientCard, type StaffOption } from "@/lib/patients/data";
 import {
@@ -16,6 +19,9 @@ import {
 } from "@/lib/patients/labels";
 import { formatDate } from "@/lib/patients/search";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
+import { formatTry, istanbulDateInput, minorToTryInput } from "@/lib/lawyers/validation";
+import { paymentTotals } from "@/lib/payments/totals";
+import { currentTimeMs } from "@/lib/sla/now";
 import { requireStaff } from "@/lib/staff/context";
 import { isUuid } from "@/lib/staff/validation";
 
@@ -58,7 +64,17 @@ function Header({ card }: { card: PatientCard }) {
   );
 }
 
-function Periods({ card, staff }: { card: PatientCard; staff: StaffOption[] }) {
+function Periods({
+  card,
+  staff,
+  now,
+  isAdmin,
+}: {
+  card: PatientCard;
+  staff: StaffOption[];
+  now: number;
+  isAdmin: boolean;
+}) {
   const names = new Map(staff.map((s) => [s.userId.toLowerCase(), s.fullName || "İsimsiz"]));
   const nameOf = (id: string | null) => (id ? (names.get(id.toLowerCase()) ?? "Bilinmiyor") : "Atanmadı");
   const options = staff.filter((s) => s.active).map((s) => ({ userId: s.userId, label: s.fullName || "İsimsiz" }));
@@ -94,7 +110,21 @@ function Periods({ card, staff }: { card: PatientCard; staff: StaffOption[] }) {
                 </Field>
                 <Field label="Satış">{nameOf(p.salesId)}</Field>
                 <Field label="Danışman">{nameOf(p.advisorId)}</Field>
+                {p.status === "active" ? (
+                  <Field label="İlk mesaj (24 saat)">
+                    {p.firstMessageSentAt ? (
+                      <Badge tone="zinc">Gönderildi: {formatDate(p.firstMessageSentAt)}</Badge>
+                    ) : p.payment?.paidAt && p.payment.status === "succeeded" ? (
+                      <SlaBadge paidAt={p.payment.paidAt} now={now} />
+                    ) : (
+                      "-"
+                    )}
+                  </Field>
+                ) : null}
               </dl>
+              {p.status === "active" && !p.firstMessageSentAt && p.payment?.status === "succeeded" ? (
+                <FirstMessageButton contactId={card.id} periodId={p.id} />
+              ) : null}
               {p.status === "active" ? (
                 <AdvisorForm
                   contactId={card.id}
@@ -103,6 +133,7 @@ function Periods({ card, staff }: { card: PatientCard; staff: StaffOption[] }) {
                   options={options}
                 />
               ) : null}
+              <Lawyers contactId={card.id} period={p} isAdmin={isAdmin} today={istanbulDateInput(new Date(now))} />
             </li>
           ))}
         </ul>
@@ -111,16 +142,98 @@ function Periods({ card, staff }: { card: PatientCard; staff: StaffOption[] }) {
   );
 }
 
+function Lawyers({
+  contactId,
+  period,
+  isAdmin,
+  today,
+}: {
+  contactId: string;
+  period: PatientCard["periods"][number];
+  isAdmin: boolean;
+  today: string;
+}) {
+  return (
+    <section aria-label="Avukat" className="flex flex-col gap-3 border-t border-zinc-300 pt-3 dark:border-zinc-700">
+      <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">Avukat</h3>
+      {period.lawyers.length === 0 ? <p className={`text-base ${muted}`}>Avukat atanmadı.</p> : null}
+      {period.lawyers.map((l) => (
+        <div key={l.id} className="flex flex-col gap-3 rounded-md border border-zinc-300 p-3 dark:border-zinc-700">
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <Field label="Avukat">{l.name}</Field>
+            <Field label="İletişim"><span className="break-all">{l.contact ?? "-"}</span></Field>
+            <Field label="Atama tarihi">{formatDate(l.assignedAt)}</Field>
+            <Field label="Maliyet (TL)">{formatTry(l.costMinor)}</Field>
+          </dl>
+          <details>
+            <summary className={`inline-flex min-h-11 cursor-pointer items-center text-base text-blue-800 underline dark:text-blue-300 ${panelFocusRing}`}>
+              Düzenle
+            </summary>
+            <div className="pt-2">
+              <LawyerForm
+                contactId={contactId}
+                periodId={period.id}
+                submitLabel="Kaydet"
+                defaults={{
+                  lawyerId: l.id,
+                  name: l.name,
+                  contact: l.contact ?? "",
+                  date: istanbulDateInput(l.assignedAt),
+                  cost: minorToTryInput(l.costMinor),
+                }}
+              />
+            </div>
+          </details>
+          {isAdmin ? <DeleteLawyerButton contactId={contactId} lawyerId={l.id} /> : null}
+        </div>
+      ))}
+      <details>
+        <summary className={`inline-flex min-h-11 cursor-pointer items-center text-base text-blue-800 underline dark:text-blue-300 ${panelFocusRing}`}>
+          Avukat ekle
+        </summary>
+        <div className="pt-2">
+          <LawyerForm
+            contactId={contactId}
+            periodId={period.id}
+            submitLabel="Avukat ekle"
+            defaults={{ name: "", contact: "", date: today, cost: "" }}
+          />
+        </div>
+      </details>
+    </section>
+  );
+}
+
 function Payments({ card }: { card: PatientCard }) {
+  const totals = paymentTotals(card.payments);
+  const totalEntries = Object.entries(totals) as Array<[CurrencyCode, NonNullable<(typeof totals)[CurrencyCode]>]>;
   return (
     <section aria-labelledby="payments-heading" className="flex flex-col gap-3">
       <h2 id="payments-heading" className={h2}>Ödemeler</h2>
+      {totalEntries.length > 0 ? (
+        <ul className={`${panelCardClass} flex flex-col gap-1 text-base text-zinc-900 dark:text-zinc-100`} aria-label="Toplamlar">
+          {totalEntries.map(([cur, t]) => (
+            <li key={cur} className="break-words">
+              <span className="font-semibold">{cur}:</span> {formatMoney(t.confirmedMinor, cur)} (itirazsız)
+              {t.disputedCount > 0 ? (
+                <>
+                  {" "}
+                  <span className="text-red-900 dark:text-red-200">
+                    + İtirazlı: {formatMoney(t.disputedMinor, cur)} ({t.disputedCount} ödeme, toplama dahil değil)
+                  </span>
+                </>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {card.payments.length === 0 ? (
         <p className={`text-base ${muted}`}>Ödeme yok.</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {card.payments.map((p) => (
-            <li key={p.id} className={`${panelCardClass} flex flex-wrap items-start justify-between gap-3`}>
+            <li key={p.id} className={`${panelCardClass} flex flex-col gap-3`}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-1">
                 <p className="break-words text-base font-semibold text-zinc-900 dark:text-zinc-50">
                   {money(p.amountMinor, p.currency)}
@@ -130,7 +243,12 @@ function Payments({ card }: { card: PatientCard }) {
                   {p.paidAt ? `Ödeme tarihi: ${formatDate(p.paidAt)}` : `Oluşturulma: ${formatDate(p.createdAt)}`}
                 </p>
               </div>
-              <Badge tone={paymentStatusTone(p.status, p.disputed)}>{paymentStatusLabel(p.status, p.disputed)}</Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={paymentStatusTone(p.status)}>{paymentStatusLabel(p.status)}</Badge>
+                {p.disputed ? <Badge tone="red">İtiraz</Badge> : null}
+              </div>
+              </div>
+              <DisputeToggle contactId={card.id} paymentId={p.id} disputed={p.disputed} />
             </li>
           ))}
         </ul>
@@ -140,7 +258,7 @@ function Payments({ card }: { card: PatientCard }) {
 }
 
 async function CardContent({ params }: { params: Promise<{ id: string }> }) {
-  await requireStaff();
+  const staffUser = await requireStaff();
   const { id } = await params;
   if (!isUuid(id)) notFound();
   let card: PatientCard | null;
@@ -154,7 +272,7 @@ async function CardContent({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="flex max-w-4xl flex-col gap-8">
       <Header card={card} />
-      <Periods card={card} staff={staff} />
+      <Periods card={card} staff={staff} now={currentTimeMs()} isAdmin={staffUser.role === "admin"} />
       <Payments card={card} />
     </div>
   );

@@ -9,7 +9,8 @@ import {
   panelFocusRing,
   panelInputClass,
 } from "@/components/panel/ui";
-import { searchPatients, type PatientRow } from "@/lib/patients/data";
+import { SlaBadge } from "@/components/panel/sla-badge";
+import { getDisputedContactIds, getFirstMessageQueue, searchPatients, type PatientRow } from "@/lib/patients/data";
 import { contactStatusLabel, contactStatusTone } from "@/lib/patients/labels";
 import {
   MAX_QUERY_LENGTH,
@@ -21,6 +22,7 @@ import {
   parseListParams,
   type PatientListParams,
 } from "@/lib/patients/search";
+import { currentTimeMs } from "@/lib/sla/now";
 import { requireStaff } from "@/lib/staff/context";
 
 export const metadata = { title: "Hastalar | Patientside Panel" };
@@ -78,22 +80,39 @@ function SearchForm({ params }: { params: PatientListParams }) {
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
-  return <Badge tone={contactStatusTone(status)}>{contactStatusLabel(status)}</Badge>;
+// Per-contact extras for the list: the oldest unmessaged period (24 h timer) and the objection flag.
+type Extras = { sla: Map<string, string>; disputed: Set<string>; now: number };
+
+function StatusBadge({ row, extras }: { row: PatientRow; extras: Extras }) {
+  const paidAt = extras.sla.get(row.id);
+  return (
+    <span className="inline-flex flex-col items-start gap-1">
+      <span className="inline-flex flex-wrap items-center gap-1">
+        <Badge tone={contactStatusTone(row.status)}>{contactStatusLabel(row.status)}</Badge>
+        {extras.disputed.has(row.id) ? <Badge tone="red">İtiraz</Badge> : null}
+      </span>
+      {paidAt ? (
+        <span className="flex flex-col items-start gap-0.5">
+          <span className="text-sm text-zinc-700 dark:text-zinc-300">İlk mesaj bekleniyor</span>
+          <SlaBadge paidAt={paidAt} now={extras.now} />
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
-function Table({ rows }: { rows: PatientRow[] }) {
+function Table({ rows, extras }: { rows: PatientRow[]; extras: Extras }) {
   return (
     <div className="hidden md:block">
       <table className="w-full table-fixed border-collapse text-left text-sm">
         <caption className="sr-only">Hasta listesi</caption>
         <thead>
           <tr className="border-b border-zinc-400 text-zinc-900 dark:border-zinc-600 dark:text-zinc-100">
-            <th scope="col" className="w-[18%] py-2 pr-3 font-semibold">Ad soyad</th>
+            <th scope="col" className="w-[16%] py-2 pr-3 font-semibold">Ad soyad</th>
             <th scope="col" className="w-[13%] py-2 pr-3 font-semibold">Telefon</th>
-            <th scope="col" className="w-[19%] py-2 pr-3 font-semibold">E-posta</th>
+            <th scope="col" className="w-[17%] py-2 pr-3 font-semibold">E-posta</th>
             <th scope="col" className="w-[8%] py-2 pr-3 font-semibold">Ülke</th>
-            <th scope="col" className="w-[11%] py-2 pr-3 font-semibold">Durum</th>
+            <th scope="col" className="w-[14%] py-2 pr-3 font-semibold">Durum</th>
             <th scope="col" className="w-[13%] py-2 pr-3 font-semibold">Danışman</th>
             <th scope="col" className="w-[10%] py-2 pr-3 font-semibold">Erişim bitişi</th>
             <th scope="col" className="w-[8%] py-2 font-semibold"><span className="sr-only">Kart</span></th>
@@ -106,7 +125,7 @@ function Table({ rows }: { rows: PatientRow[] }) {
               <td className="break-all py-3 pr-3">{r.phone ?? dash}</td>
               <td className="break-all py-3 pr-3">{r.email ?? dash}</td>
               <td className="py-3 pr-3">{r.country ?? dash}</td>
-              <td className="py-3 pr-3"><StatusBadge status={r.status} /></td>
+              <td className="py-3 pr-3"><StatusBadge row={r} extras={extras} /></td>
               <td className="break-words py-3 pr-3">{r.advisorName ?? dash}</td>
               <td className="py-3 pr-3">{formatDate(r.activeUntil)}</td>
               <td className="py-3">
@@ -126,7 +145,7 @@ function Table({ rows }: { rows: PatientRow[] }) {
   );
 }
 
-function Cards({ rows }: { rows: PatientRow[] }) {
+function Cards({ rows, extras }: { rows: PatientRow[]; extras: Extras }) {
   return (
     <ul className="flex flex-col gap-3 md:hidden">
       {rows.map((r) => (
@@ -135,7 +154,7 @@ function Cards({ rows }: { rows: PatientRow[] }) {
             <p className="min-w-0 break-words text-base font-semibold text-zinc-900 dark:text-zinc-50">
               {r.fullName || "İsimsiz"}
             </p>
-            <StatusBadge status={r.status} />
+            <StatusBadge row={r} extras={extras} />
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm text-zinc-900 dark:text-zinc-100">
             <dt className={muted}>Telefon</dt>
@@ -199,6 +218,22 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
     return <PanelMessage kind="error">Liste yüklenemedi. Biraz sonra tekrar deneyin.</PanelMessage>;
   }
   const { rows, total } = result;
+  // Extras are best effort: if they fail the list still works.
+  const extras: Extras = { sla: new Map(), disputed: new Set(), now: currentTimeMs() };
+  try {
+    const [queue, disputed] = await Promise.all([
+      getFirstMessageQueue(),
+      getDisputedContactIds(rows.map((r) => r.id)),
+    ]);
+    const onPage = new Set(rows.map((r) => r.id));
+    for (const item of queue) {
+      // queue is oldest payment first, so the first one per contact is the most urgent
+      if (onPage.has(item.contactId) && !extras.sla.has(item.contactId)) extras.sla.set(item.contactId, item.paidAt);
+    }
+    extras.disputed = disputed;
+  } catch {
+    // ignore
+  }
   const first = (params.page - 1) * PAGE_SIZE + 1;
   return (
     <div className="flex flex-col gap-4">
@@ -213,8 +248,8 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
       </p>
       {rows.length > 0 ? (
         <>
-          <Table rows={rows} />
-          <Cards rows={rows} />
+          <Table rows={rows} extras={extras} />
+          <Cards rows={rows} extras={extras} />
         </>
       ) : null}
       {total > 0 ? <Pagination params={params} total={total} /> : null}

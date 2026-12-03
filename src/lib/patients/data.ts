@@ -78,7 +78,24 @@ export type PatientPeriod = {
   status: string;
   advisorId: string | null;
   salesId: string | null;
-  payment: { amountMinor: number; currency: CurrencyCode | null; status: string; disputed: boolean } | null;
+  payment: {
+    amountMinor: number;
+    currency: CurrencyCode | null;
+    status: string;
+    disputed: boolean;
+    paidAt: string | null;
+  } | null;
+  firstMessageSentAt: string | null;
+  lawyers: PatientLawyer[];
+};
+
+export type PatientLawyer = {
+  id: string;
+  periodId: string;
+  name: string;
+  contact: string | null;
+  assignedAt: string;
+  costMinor: number; // always TRY, in kurus
 };
 
 export type PatientCard = {
@@ -110,11 +127,11 @@ export async function getPatientCard(id: string): Promise<PatientCard | null> {
   if (error) throw error;
   if (!c) return null;
 
-  const [periodsRes, paymentsRes] = await Promise.all([
+  const [periodsRes, paymentsRes, lawyersRes] = await Promise.all([
     supabase
       .from("service_periods")
       .select(
-        "id, starts_at, ends_at, status, advisor_staff_id, sales_staff_id, packages(name), payments(amount_minor, currency, status, disputed)",
+        "id, starts_at, ends_at, status, advisor_staff_id, sales_staff_id, packages(name), first_message_sent_at, payments(amount_minor, currency, status, disputed, paid_at)",
       )
       .eq("contact_id", id)
       .order("starts_at", { ascending: false }),
@@ -123,11 +140,27 @@ export async function getPatientCard(id: string): Promise<PatientCard | null> {
       .select("id, amount_minor, currency, status, disputed, created_at, paid_at, packages(name)")
       .eq("contact_id", id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("lawyer_assignments")
+      .select("id, service_period_id, lawyer_name, lawyer_contact, assigned_at, cost_minor")
+      .order("assigned_at", { ascending: true }),
   ]);
+  if (lawyersRes.error) throw lawyersRes.error;
   if (periodsRes.error) throw periodsRes.error;
   if (paymentsRes.error) throw paymentsRes.error;
 
-  type PayRel = { amount_minor: number; currency: string; status: string; disputed: boolean };
+  type PayRel = { amount_minor: number; currency: string; status: string; disputed: boolean; paid_at: string | null };
+  const periodIds = new Set((periodsRes.data ?? []).map((r) => r.id));
+  const lawyers: PatientLawyer[] = (lawyersRes.data ?? [])
+    .filter((l) => periodIds.has(l.service_period_id))
+    .map((l) => ({
+      id: l.id,
+      periodId: l.service_period_id,
+      name: l.lawyer_name,
+      contact: l.lawyer_contact ?? null,
+      assignedAt: l.assigned_at,
+      costMinor: l.cost_minor,
+    }));
   const periods: PatientPeriod[] = (periodsRes.data ?? []).map((r) => {
     const rel = r.payments as PayRel | PayRel[] | null;
     const pay = Array.isArray(rel) ? (rel[0] ?? null) : rel;
@@ -145,8 +178,11 @@ export async function getPatientCard(id: string): Promise<PatientCard | null> {
             currency: isCurrencyCode(pay.currency) ? pay.currency : null,
             status: pay.status,
             disputed: pay.disputed,
+            paidAt: pay.paid_at ?? null,
           }
         : null,
+      firstMessageSentAt: r.first_message_sent_at ?? null,
+      lawyers: lawyers.filter((l) => l.periodId === r.id),
     };
   });
 
@@ -174,4 +210,44 @@ export async function getPatientCard(id: string): Promise<PatientCard | null> {
     periods,
     payments,
   };
+}
+
+// ---- first-message queue (task 3.9) and disputed payments (task 3.14), user session, RLS applies.
+
+export type QueueItem = {
+  servicePeriodId: string;
+  contactId: string;
+  fullName: string | null;
+  phone: string | null;
+  packageName: string | null;
+  advisorName: string | null;
+  paidAt: string;
+};
+
+export async function getFirstMessageQueue(): Promise<QueueItem[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("first_message_queue");
+  if (error) throw error;
+  return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+    servicePeriodId: String(r.service_period_id),
+    contactId: String(r.contact_id),
+    fullName: (r.full_name as string | null) ?? null,
+    phone: (r.phone_e164 as string | null) ?? null,
+    packageName: (r.package_name as string | null) ?? null,
+    advisorName: (r.advisor_name as string | null) ?? null,
+    paidAt: String(r.paid_at),
+  }));
+}
+
+// Contacts (out of the given ids) that have at least one payment with the disputed flag.
+export async function getDisputedContactIds(contactIds: string[]): Promise<Set<string>> {
+  if (contactIds.length === 0) return new Set();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("payments")
+    .select("contact_id")
+    .eq("disputed", true)
+    .in("contact_id", contactIds);
+  if (error) throw error;
+  return new Set((data ?? []).map((r) => r.contact_id as string));
 }
