@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getSiteUrl } from "@/lib/env";
+import { getIyzicoCallbackUrl } from "@/lib/env";
 import { isCurrencyCode } from "@/lib/money";
 import { getPackagePrice } from "@/lib/packages/queries";
 import { iyzicoPost } from "@/lib/payments/iyzico/client";
@@ -80,7 +80,7 @@ export async function startPaymentAction(_prev: PayState, formData: FormData): P
       packageName: price.name,
       amountMinor: price.amountMinor,
       currency: price.currency,
-      callbackUrl: `${getSiteUrl()}/api/payments/iyzico/callback`,
+      callbackUrl: getIyzicoCallbackUrl(),
       email: email ?? contact.email ?? "no-email@invalid.example",
       fullName: contact.full_name,
       phoneE164: contact.phone_e164,
