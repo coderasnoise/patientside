@@ -113,6 +113,6 @@ The `payments` row is created when the buyer clicks Pay. If iyzico never confirm
 `public.abandon_stale_payments(p_older_than interval default '2 hours')` (migration `20260101000600_abandoned_payments.sql`, `SECURITY DEFINER`, `service_role` only)
 moves `pending` payments older than the interval to `abandoned` with `failure_reason = 'abandoned_timeout'` and returns the count; it touches nothing else and is idempotent.
 `GET /api/cron/abandon-payments` calls it through the admin client. It requires `Authorization: Bearer <CRON_SECRET>` (constant-time compare; 401 wrong/missing, 503 if `CRON_SECRET` is unset).
-`vercel.json` runs it hourly (`0 * * * *`); Vercel sends the Bearer secret automatically when `CRON_SECRET` is set on the project (Vercel cron jobs only run on production deployments).
+`vercel.json` runs it once a day at 03:00 UTC (`0 3 * * *`; Vercel Hobby only allows daily crons, switch to hourly on a paid plan); Vercel sends the Bearer secret automatically when `CRON_SECRET` is set on the project (Vercel cron jobs only run on production deployments).
 A late success (callback or webhook) can still settle an `abandoned` payment. A payment abandoned after 2 hours of waiting can therefore also be settled later; this is intended.
 The view `public.abandoned_payment_leads` prepares the staff screen (Sprint 3), see `supabase/README.md`.
