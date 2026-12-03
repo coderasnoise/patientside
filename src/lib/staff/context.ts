@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { decideStaffAccess, isStaffRole, type StaffRole } from "./access";
+import { decideStaffAccess, isStaffRole, type StaffAccess, type StaffRole } from "./access";
 
 export type StaffContext = {
   userId: string;
@@ -64,6 +64,13 @@ export async function requireStaff(): Promise<StaffContext> {
 // Active admin; employees get a 404.
 export async function requireAdmin(): Promise<StaffContext> {
   return guard(true);
+}
+
+// For route handlers, where redirect()/notFound() are not appropriate: the same decision, returned as data.
+// 'login' -> answer 401; 'forbidden' / 'admin_required' -> answer 404 (never reveal that the route exists).
+export async function getAdminAccess(): Promise<StaffAccess> {
+  const { hasSession, staff } = await load();
+  return decideStaffAccess(hasSession, staff, { adminOnly: true });
 }
 
 // Used right after sign-in to pick the landing page.

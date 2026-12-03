@@ -1,34 +1,13 @@
-import { createHash, timingSafeEqual } from "node:crypto";
-import { getCronSecret } from "@/lib/env";
+import { authorizeCron } from "@/lib/cron/auth";
+import { runAbandonStalePayments } from "@/lib/cron/jobs";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// Hourly Vercel cron (see vercel.json). Vercel sends "Authorization: Bearer <CRON_SECRET>"
-// automatically when the CRON_SECRET env var is set on the project.
-
-function bearerMatches(header: string | null, secret: string): boolean {
-  const m = header?.match(/^Bearer (.+)$/);
-  if (!m) return false;
-  // Hash both sides so the comparison is constant-time regardless of length.
-  const a = createHash("sha256").update(m[1]).digest();
-  const b = createHash("sha256").update(secret).digest();
-  return timingSafeEqual(a, b);
-}
-
+// Kept for backwards compatibility and manual runs. The daily Vercel cron now calls /api/cron/daily, which
+// runs the same job (src/lib/cron/jobs.ts) next to the FX rate fetch.
 export async function GET(request: Request) {
-  const secret = getCronSecret();
-  if (!secret) return Response.json({ error: "cron not configured" }, { status: 503 });
-  if (!bearerMatches(request.headers.get("authorization"), secret)) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  try {
-    const { data, error } = await createAdminClient().rpc("abandon_stale_payments");
-    if (error) {
-      console.error("abandon-payments: rpc failed", error.code ?? "");
-      return Response.json({ error: "failed" }, { status: 500 });
-    }
-    return Response.json({ abandoned: typeof data === "number" ? data : 0 });
-  } catch {
-    console.error("abandon-payments: unexpected failure");
-    return Response.json({ error: "failed" }, { status: 500 });
-  }
+  const denied = authorizeCron(request);
+  if (denied) return denied;
+  const result = await runAbandonStalePayments(createAdminClient);
+  if (!result.ok) return Response.json({ error: "failed" }, { status: 500 });
+  return Response.json({ abandoned: result.abandoned });
 }

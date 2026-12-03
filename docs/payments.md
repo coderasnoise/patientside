@@ -112,7 +112,27 @@ IYZWSv2: `Authorization: IYZWSv2 base64("apiKey:<k>&randomKey:<r>&signature:<hex
 The `payments` row is created when the buyer clicks Pay. If iyzico never confirms it, it stays `pending`.
 `public.abandon_stale_payments(p_older_than interval default '2 hours')` (migration `20260101000600_abandoned_payments.sql`, `SECURITY DEFINER`, `service_role` only)
 moves `pending` payments older than the interval to `abandoned` with `failure_reason = 'abandoned_timeout'` and returns the count; it touches nothing else and is idempotent.
-`GET /api/cron/abandon-payments` calls it through the admin client. It requires `Authorization: Bearer <CRON_SECRET>` (constant-time compare; 401 wrong/missing, 503 if `CRON_SECRET` is unset).
-`vercel.json` runs it once a day at 03:00 UTC (`0 3 * * *`; Vercel Hobby only allows daily crons, switch to hourly on a paid plan); Vercel sends the Bearer secret automatically when `CRON_SECRET` is set on the project (Vercel cron jobs only run on production deployments).
+`GET /api/cron/daily` (the ONE Vercel cron, see below) runs it; `GET /api/cron/abandon-payments` still exists and runs the same job on its own (manual runs, backwards compatibility).
+Both require `Authorization: Bearer <CRON_SECRET>` (constant-time compare, `src/lib/cron/auth.ts`; 401 wrong/missing, 503 if `CRON_SECRET` is unset).
 A late success (callback or webhook) can still settle an `abandoned` payment. A payment abandoned after 2 hours of waiting can therefore also be settled later; this is intended.
 The view `public.abandoned_payment_leads` prepares the staff screen (Sprint 3), see `supabase/README.md`.
+
+## Daily cron (task 4.7)
+`vercel.json` has ONE cron: `/api/cron/daily` at 03:00 UTC (Vercel Hobby allows only a few daily crons; Vercel sends the Bearer secret automatically when `CRON_SECRET`
+is set on the project, and crons only run on production deployments). The route runs two independent jobs, each in its own try/catch so one failure never stops the other
+(`src/lib/cron/jobs.ts`):
+1. `abandon_stale_payments` (above).
+2. **TCMB FX rates:** `fetch https://www.tcmb.gov.tr/kurlar/today.xml` (10 s timeout, no cache), parse GBP and EUR (`src/lib/fx/tcmb.ts`) and insert them into `public.fx_rates`
+   under the date written INSIDE the XML (on weekends/holidays TCMB serves the previous business day, so that day's row already exists and nothing changes).
+   Existing rows are never overwritten (`ignoreDuplicates`), so a rate typed by an admin on `/panel/rakamlar/kurlar` (source `manual`) wins.
+   We use `ForexBuying / Unit` (the conservative buying rate). The file is published around 15:30 Istanbul time, so the 03:00 UTC run stores the previous day's rate.
+The response is JSON `{ ok, jobs: { abandonPayments, fxRates } }` with fixed result codes only (`rpc_failed`, `tcmb_unreachable`, `tcmb_http_error`, `tcmb_no_date`, `tcmb_no_rates`, `db_failed`, `unexpected`), never secrets;
+HTTP 500 when any job failed so the run is marked failed in Vercel.
+
+## Estimated lira revenue (tasks 4.7, 4.8)
+Revenue on `/panel/rakamlar` is shown in TL as an **estimate**: the real settled lira amount is only known with the live iyzico merchant (`payments.settled_try_minor` is reserved for it; nothing writes it yet).
+- Rate rule (SQL `admin_month_numbers` and TypeScript `src/lib/fx/rates.ts` agree): the latest `fx_rates` row **on or before the payment's Istanbul calendar day** (weekend/holiday fallback, no age limit); TRY payments count as they are; rounding is half up on `amount_minor x rate`.
+- A currency with no usable rate is never converted: the page shows per-currency original totals and a "Kur eksik" notice instead of a TL total.
+- Disputed payments (flag or status `disputed`) are reported on their own line and never enter the revenue.
+- Month = calendar month in Europe/Istanbul (`?ay=YYYY-MM`). Lawyer cost (always TRY) is summed by `assigned_at` in the month.
+- `GET /api/panel/payments-export?from=YYYY-MM-DD&to=YYYY-MM-DD` (admin only; 401 not signed in, 404 for non-admins; max 366 days; Istanbul day boundaries) streams a UTF-8 CSV with BOM. Text cells that start with `= + - @` TAB or CR get a leading apostrophe. It contains personal data (name, e-mail, phone).
