@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getIyzicoEnv, getServiceRoleKey, getSiteUrl, getSupabasePublicEnv } from "./env";
+import { getIyzicoCallbackUrl, getIyzicoEnv, getServiceRoleKey, getSiteUrl, getSupabasePublicEnv } from "./env";
 
 describe("getSupabasePublicEnv", () => {
   it("names the missing URL variable", () => {
@@ -45,5 +45,21 @@ describe("iyzico env", () => {
   it("site url is required and trimmed", () => {
     expect(() => getSiteUrl({})).toThrow("NEXT_PUBLIC_SITE_URL");
     expect(getSiteUrl({ NEXT_PUBLIC_SITE_URL: "https://x.test/" })).toBe("https://x.test");
+  });
+});
+
+describe("getIyzicoCallbackUrl", () => {
+  const site = { NEXT_PUBLIC_SITE_URL: "https://x.test/" };
+  it("is the plain callback outside preview", () => {
+    expect(getIyzicoCallbackUrl({ ...site, VERCEL_ENV: "production", VERCEL_AUTOMATION_BYPASS_SECRET: "s" })).toBe(
+      "https://x.test/api/payments/iyzico/callback",
+    );
+    expect(getIyzicoCallbackUrl(site)).toBe("https://x.test/api/payments/iyzico/callback");
+  });
+  it("adds the protection bypass on preview when the secret is set", () => {
+    expect(getIyzicoCallbackUrl({ ...site, VERCEL_ENV: "preview", VERCEL_AUTOMATION_BYPASS_SECRET: "s" })).toBe(
+      "https://x.test/api/payments/iyzico/callback?x-vercel-protection-bypass=s",
+    );
+    expect(getIyzicoCallbackUrl({ ...site, VERCEL_ENV: "preview" })).toBe("https://x.test/api/payments/iyzico/callback");
   });
 });

@@ -68,3 +68,19 @@ export function getSiteUrl(
 ): string {
   return requireEnv("NEXT_PUBLIC_SITE_URL", source.NEXT_PUBLIC_SITE_URL).trim().replace(/\/+$/, "");
 }
+
+// iyzico POSTs the callback without a Vercel login, so on preview deployments
+// (behind Vercel Deployment Protection) the callback carries the project's
+// automation bypass secret. Never added in production or local development.
+export function getIyzicoCallbackUrl(
+  source: EnvSource = {
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    VERCEL_AUTOMATION_BYPASS_SECRET: process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
+  },
+): string {
+  const url = `${getSiteUrl(source)}/api/payments/iyzico/callback`;
+  const bypass = source.VERCEL_AUTOMATION_BYPASS_SECRET?.trim();
+  if (source.VERCEL_ENV !== "preview" || !bypass) return url;
+  return `${url}?x-vercel-protection-bypass=${encodeURIComponent(bypass)}`;
+}
