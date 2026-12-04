@@ -1,6 +1,7 @@
 # Operations guide (single maintainer)
 
-Practical checklists for running Patientside. Nothing here is asserted about your Supabase/Vercel **plan**: wherever a feature
+Practical checklists for running Patientside. Start with section 9 (what each part does) and section 10 (what to do when
+something breaks); sections 1-8 are the detailed checklists they point to. Nothing here is asserted about your Supabase/Vercel **plan**: wherever a feature
 depends on the plan, the text says CHECK and tells you where to look. Dashboards change; if a menu name differs, search for the feature.
 
 ## 1. Security headers and the CSP
@@ -179,3 +180,74 @@ Vercel:
 - [ ] Team members: only people who need access.
 
 iyzico: see `docs/payments.md` and `docs/after-company-setup.md` (webhook URL, signature format, currencies; postponed until the company exists).
+
+## 9. System map: what each part does
+
+One Next.js app on Vercel, one Supabase project (Postgres + Auth, eu-central-1), iyzico for cards, a daily Vercel cron.
+Each row says where the code is and which outside service it depends on.
+
+| Part | What it does | Code | Depends on |
+| --- | --- | --- | --- |
+| Public site | Home, packages, FAQ, admin-written pages under `/p/<slug>` | `src/app/(site)/`, `src/lib/site/`, `src/lib/content/public.ts` | Supabase (packages, prices, `site_pages`) |
+| Sign-up, login, sessions | E-mail + password accounts; the proxy refreshes the session cookie and sends logged-out visitors on `/account` and `/panel` to `/login` | `src/app/auth/`, `src/app/login/`, `src/app/signup/`, `src/proxy.ts`, `docs/auth.md` | Supabase Auth, Supabase SMTP for confirmation mails |
+| Phone verification | 6-digit WhatsApp code, rate limits and lockout in the database | `src/app/account/phone/`, `src/lib/phone/`, `src/lib/whatsapp/sender.ts` | WhatsApp provider (`WHATSAPP_PROVIDER`; the console sender refuses to run in production) |
+| Checkout and payment | Consent boxes, payment start, iyzico callback and webhook, one settlement path that opens the service period | `src/app/checkout/`, `src/app/api/payments/iyzico/`, `src/lib/payments/`, `docs/payments.md` | iyzico, `NEXT_PUBLIC_SITE_URL` (callback URL) |
+| Patient account | The patient's package, end date, payments, delete account | `src/app/account/`, `src/lib/account/` | Supabase |
+| Staff panel | Patients list and card, first-message queue (24 h), lawyers, disputes, extra package links, team, content, numbers, FX rates, CSV export, two-factor | `src/app/panel/`, `src/lib/patients/`, `src/lib/staff/`, `src/lib/numbers/` | Supabase (RLS decides what each role sees) |
+| Handbook (Rehber) | Knowledge base for staff at `/panel/rehber`: admins write, every active staff member reads and searches published articles | `src/app/panel/(shell)/rehber/`, `src/lib/handbook/`, table `handbook_articles` | Supabase |
+| Daily cron | 03:00 UTC: abandon stale payments, fetch TCMB FX rates, complete expired periods, retention (dry run unless `RETENTION_APPLY=true`) | `vercel.json`, `src/app/api/cron/daily/route.ts`, `src/lib/cron/jobs.ts` | `CRON_SECRET`, TCMB `today.xml`, Supabase service role key |
+| Database rules | Tables, RLS policies, the functions that settle payments, assign advisors, guard the last admin | `supabase/migrations/`, tests in `supabase/tests/`, notes in `supabase/README.md` | |
+| Security headers | CSP (report-only), HSTS, frame and referrer rules on every route | `src/lib/security/headers.ts`, section 1 | |
+
+Not built yet (so not something that can break): the incoming WhatsApp message webhook and number matching (3.6-3.8),
+sending the first-message template from the panel (3.10), the payment summary e-mail (2.12), the Meta purchase event (4.9).
+
+## 10. When something breaks: where to look
+
+Always first: Vercel > the project > Deployments (did the last deploy fail or change something?) and Logs filtered on the
+route in question (section 7). Then:
+
+| Symptom | Look at | Usual cause and fix |
+| --- | --- | --- |
+| Whole site is down or 500 everywhere | Vercel Deployments, Logs; Supabase status page and project health | Bad deploy: **Promote** the previous deployment (section 11). Missing env var after a change: set it, redeploy. Supabase paused or over a limit: dashboard > project |
+| Nobody can log in, or `/panel` keeps sending people to `/login` | Supabase > Authentication > Logs; `NEXT_PUBLIC_SUPABASE_URL` and anon key on Vercel | Rotated keys not redeployed (section 3), wrong Site URL / redirect URLs (section 8, `docs/auth.md`) |
+| New sign-ups never get the confirmation mail | Supabase > Authentication > Logs, SMTP settings | Default Supabase sender rate limit; configure custom SMTP (section 8) |
+| A staff member gets "page not found" in the panel | `/panel/ekip`: is the member active, admin or employee? | Employees get 404 on admin pages by design. Inactive members get 404 everywhere |
+| Staff are sent to the code screen in a loop | `docs/auth.md` "Staff two-factor authentication" | `REQUIRE_STAFF_MFA=true` before everyone enrolled; the member re-enrols in `/panel/guvenlik` |
+| Phone code never arrives | Logs around `/account/phone`; `WHATSAPP_PROVIDER` | Provider not configured or its token revoked (section 3); WhatsApp template not approved |
+| Card payment fails or the patient lands on an error page | Logs: `[iyzico callback]`, `[iyzico webhook]`; the `payments` row (`status`, `failure_reason`) | `amount_mismatch`: compare the iyzico panel with `amount_minor`. `not configured`: iyzico env vars. Sandbox vs live URL in `IYZICO_BASE_URL`. Details: `docs/payments.md` |
+| Patient paid but has no package / no card in the panel | `payments` row status; iyzico panel for the same payment | Settlement did not run. A later callback or webhook for the same payment still settles it (even a `failed` or `abandoned` one); `docs/payments.md` explains the single settlement path. Never insert a service period by hand without reading it |
+| Payment stays `pending` | Daily cron result (Vercel > Settings > Cron Jobs) | The daily abandon job moves `pending` payments older than 2 hours to `abandoned` (`docs/payments.md`); check the cron ran |
+| Cron shows as failed | Vercel > Cron Jobs > last run; Logs `cron ` | The JSON response names the failing job. `tcmb unreachable`: TCMB had an outage, the next run fills it; the panel keeps the last rate. `rpc failed`: a migration missing on the hosted project |
+| Numbers (`/panel/rakamlar`) look wrong | FX rates page `/panel/rakamlar/kurlar` | Missing rate for a day; enter it by hand there |
+| Public page edits do not show | `/panel/icerik/sayfalar`: is it published? | Saving refreshes the cached page; a page that is not published shows the not-found page (`docs/after-company-setup.md`) |
+| Handbook article missing for employees | `/panel/rehber` as an admin | The article is a draft ("Taslak"): tick "Ekibe açık" and save |
+| Browser console shows `[Report Only] ... Content Security Policy` | Section 1 | Report-only, nothing is blocked; add the origin only if the feature is wanted |
+
+## 11. Deploying, rolling back and database migrations
+
+- **Deploy:** merging to `main` deploys production on Vercel; every pull request gets a preview. Before merging:
+  `pnpm lint && pnpm typecheck && pnpm test && pnpm build` (and `pnpm test:db` with a local Postgres for database changes, `supabase/README.md`).
+- **Roll back the app:** Vercel > Deployments > the last good production deployment > **Promote** (or Instant Rollback). This does not undo
+  database migrations, so a rollback only works cleanly when the database change was additive.
+- **Migrations:** files in `supabase/migrations/` are applied to the hosted project by hand, in filename order, never edited after they were applied.
+  Order: take a backup or `pg_dump` (section 2), apply the migration (SQL editor or the Supabase CLI), run the Security advisor, **then** merge the code
+  that needs it. Write migrations additively (new tables, new columns with defaults) so the old app keeps working until the deploy finishes.
+- **Check what the hosted project has:** Supabase > Database > Migrations lists the applied ones when they were applied through the CLI or MCP;
+  otherwise compare with `select tablename from pg_tables where schemaname = 'public'`.
+- **Seeds** in `supabase/seed/` are never applied automatically. `sample_packages.sql` is for local development only;
+  `draft_legal_pages.sql` and `handbook_starter.sql` add unpublished drafts and may be run on production when wanted.
+
+## 12. Going live (task 4.13)
+
+1. Sections 2, 6 and 8 done: the backup drill is recorded, dashboard settings are checked.
+2. Domain: Vercel > Settings > Domains > add the domain (and `www` redirecting to it). Set the DNS records Vercel shows at the registrar,
+   wait until Vercel reports the certificate as valid.
+3. Set `NEXT_PUBLIC_SITE_URL` to `https://<domain>` (no trailing slash) for Production, redeploy. Update Supabase > Authentication > URL
+   Configuration (Site URL and redirect URLs) to the same origin.
+4. iyzico: live keys, `IYZICO_BASE_URL` to the live API, the webhook URL `https://<domain>/api/payments/iyzico/webhook` in the iyzico panel
+   (`docs/after-company-setup.md`).
+5. `WHATSAPP_PROVIDER` set to the real provider; send yourself a code.
+6. `scripts/check-security-headers.sh https://<domain>` prints OK; HSTS is now sent.
+7. End-to-end test (task 4.12): sign up, verify the phone, pay a small real amount, see the patient in the panel, reply on WhatsApp.
+8. After a day: the cron ran (Vercel > Cron Jobs), no `[iyzico` errors in the logs, Supabase advisors clean.

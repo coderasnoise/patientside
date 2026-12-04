@@ -117,3 +117,11 @@ Tests: `supabase/tests/extend-period.test.ts`.
 - Expired periods: `20260101001600_complete_expired_periods.sql` adds `complete_expired_periods()` (`SECURITY DEFINER`, `search_path = ''`, `service_role` only, idempotent, one transaction): active periods with `ends_at < now()` become `completed`, then `patient` contacts that have at least one period and NO active period left become `completed` (leads, anonymized contacts and contacts with an active period, including a future-starting newer one, are untouched). Returns `{periods_completed, contacts_completed}`. The daily cron runs it BEFORE retention, so retention's "no active period" rule sees expired patients. The same migration re-creates `settle_payment_success` identical to 3.11 except that a returning patient flips `completed` -> `patient` (was only `lead` -> `patient`; only when the contact has an EARLIER period of its own, and never for anonymized contacts). Tests: `supabase/tests/complete-periods.test.ts`.
 - Cron: the daily job calls it with `p_apply = (RETENTION_APPLY === 'true')`; the response carries counts only. Patient-requested deletion: `/account/delete`.
 Tests: `supabase/tests/retention.test.ts`.
+
+## Staff handbook (task B.2)
+`20260101002000_handbook.sql` adds `public.handbook_articles` for the panel page `/panel/rehber`. Nothing is public:
+`anon` has no privilege and a patient sees zero rows. Active employees read published articles only (a draft's
+address is a 404 for them), active admins read drafts too and are the only ones who insert, update and delete.
+Inactive staff see nothing. Search runs in the app over the rows RLS returns (`src/lib/handbook/search.ts`), so the
+migration adds no function. Optional starter drafts: `supabase/seed/handbook_starter.sql` (unpublished, never
+overwrites an existing article). Tests: `supabase/tests/handbook.test.ts`.
