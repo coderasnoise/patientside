@@ -19,7 +19,7 @@ export function CurrencySwitcher({ current }: { current: CurrencyCode }) {
               aria-current={c === current ? "true" : undefined}
               className={
                 c === current
-                  ? "inline-flex min-h-10 min-w-16 items-center justify-center rounded-full bg-blue-900 px-4 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2"
+                  ? "inline-flex min-h-10 min-w-16 items-center justify-center rounded-full bg-blue-700 px-4 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2"
                   : "inline-flex min-h-10 min-w-16 items-center justify-center rounded-full px-4 text-sm font-semibold text-blue-900/70 transition-colors duration-300 ease-brand hover:bg-blue-900/5 hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2"
               }
             >

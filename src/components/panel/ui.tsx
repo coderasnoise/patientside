@@ -6,7 +6,7 @@ const focusRing =
 
 export const panelInputClass = `block w-full min-h-11 rounded-lg border border-zinc-400 bg-white px-3 py-2 text-base text-zinc-900 dark:border-zinc-500 dark:bg-zinc-900 dark:text-zinc-100 aria-[invalid=true]:border-red-700 dark:aria-[invalid=true]:border-red-400 ${focusRing}`;
 
-export const panelButtonClass = `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-900 px-4 py-2 text-base font-semibold text-white transition-[background-color,transform] duration-300 ease-brand hover:bg-blue-700 active:scale-[0.98] disabled:opacity-60 dark:bg-gold-400 dark:text-blue-950 dark:hover:bg-gold-300 ${focusRing}`;
+export const panelButtonClass = `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-base font-semibold text-white transition-[background-color,transform] duration-300 ease-brand hover:bg-blue-800 active:scale-[0.98] disabled:opacity-60 dark:bg-gold-400 dark:text-blue-950 dark:hover:bg-gold-300 ${focusRing}`;
 
 export const panelSecondaryButtonClass = `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-zinc-400 bg-white px-4 py-2 text-base font-semibold text-zinc-900 transition-[background-color,transform] duration-300 ease-brand hover:bg-zinc-100 active:scale-[0.98] disabled:opacity-60 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 ${focusRing}`;
 

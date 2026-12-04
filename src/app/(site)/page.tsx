@@ -7,7 +7,7 @@ import { BrandSymbol } from "@/components/site/brand";
 import { PackageTeaser, PackageTeaserSkeleton } from "@/components/site/package-teaser";
 import { Reveal } from "@/components/site/reveal";
 import { TaglineReveal } from "@/components/site/tagline-reveal";
-import { container, eyebrow, focusRing, goldCta, primaryCta, secondaryCta } from "@/components/site/ui";
+import { container, eyebrow, focusRing, primaryCta, secondaryCta } from "@/components/site/ui";
 import { FAQ_ITEMS } from "@/lib/site/faq";
 import { pageTitle, SITE_NAME } from "@/lib/site/config";
 
@@ -86,24 +86,24 @@ function SectionHeading({
 function HeroVisual() {
   return (
     <div aria-hidden="true" className="relative mx-auto w-full max-w-md lg:max-w-none">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-blue-900 sm:aspect-square lg:aspect-[4/5]">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-gold-200 bg-gold-100 sm:aspect-square lg:aspect-[4/5]">
         <BrandSymbol
-          className="absolute -right-[18%] -top-[12%] w-[95%] text-white/[0.06]"
+          className="absolute -right-[18%] -top-[12%] w-[95%] text-blue-900/[0.07]"
           core="var(--color-gold-400)"
         />
         <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-4 sm:p-6">
-          <div className="flex items-center gap-3 self-start rounded-full bg-white/10 py-2 pl-2 pr-4 text-sm text-white backdrop-blur-md">
-            <span className="inline-flex size-8 items-center justify-center rounded-full bg-gold-400 text-blue-950">
+          <div className="flex items-center gap-3 self-start rounded-full bg-white/80 py-2 pl-2 pr-4 text-sm font-medium text-blue-900 shadow-[0_8px_24px_-12px_rgb(16_44_56/0.25)] backdrop-blur-md">
+            <span className="inline-flex size-8 items-center justify-center rounded-full bg-gold-400 text-blue-900">
               <ChatCircleText size={18} weight="fill" />
             </span>
             WhatsApp, within 24 hours of payment
           </div>
-          <div className="rounded-3xl bg-paper p-5 shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)]">
+          <div className="rounded-3xl bg-white p-5 shadow-[0_24px_48px_-24px_rgb(16_44_56/0.3)]">
             <p className="caption-3 text-gold-700">What you get</p>
             <ul className="mt-3 flex flex-col gap-3">
               {GET.slice(0, 3).map((t) => (
                 <li key={t} className="flex gap-3 text-sm text-blue-900">
-                  <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-900 text-gold-300">
+                  <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold-100 text-gold-700">
                     <Check size={12} weight="bold" />
                   </span>
                   {t}
@@ -224,13 +224,13 @@ export default function Home({ searchParams }: { searchParams?: SearchParams }) 
               ))}
             </ul>
           </Reveal>
-          <Reveal delay={100} className="relative flex flex-col gap-6 overflow-hidden rounded-3xl bg-blue-900 p-6 text-white sm:p-10">
-            <BrandSymbol className="pointer-events-none absolute -bottom-16 -right-16 size-64 text-white/[0.04]" core="rgb(201 177 131 / 0.4)" />
+          <Reveal delay={100} className="relative flex flex-col gap-6 overflow-hidden rounded-3xl border border-blue-100 bg-blue-50 p-6 text-blue-900 sm:p-10">
+            <BrandSymbol className="pointer-events-none absolute -bottom-16 -right-16 size-64 text-blue-900/[0.04]" core="rgb(201 177 131 / 0.35)" />
             <h3 className="heading-6 relative">What we never do</h3>
             <ul className="relative flex flex-col gap-4">
               {NEVER.map((t) => (
-                <li key={t} className="flex gap-3 text-base text-blue-50/90">
-                  <span aria-hidden="true" className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-gold-300">
+                <li key={t} className="flex gap-3 text-base text-blue-900/85">
+                  <span aria-hidden="true" className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
                     <X size={14} weight="bold" />
                   </span>
                   <span>{t}</span>
@@ -297,17 +297,17 @@ export default function Home({ searchParams }: { searchParams?: SearchParams }) 
 
       {/* Final call to action */}
       <section aria-labelledby="final-title" className={`${container} pt-12`}>
-        <Reveal className="relative overflow-hidden rounded-[2rem] bg-blue-900 px-6 py-16 text-center sm:px-12 sm:py-24">
-          <BrandSymbol className="pointer-events-none absolute -left-20 -top-20 size-80 text-white/[0.04]" core="rgb(201 177 131 / 0.4)" />
-          <BrandSymbol className="pointer-events-none absolute -bottom-24 -right-12 size-72 text-white/[0.04]" core="rgb(201 177 131 / 0.4)" />
+        <Reveal className="relative overflow-hidden rounded-[2rem] border border-gold-200 bg-gold-100 px-6 py-16 text-center sm:px-12 sm:py-24">
+          <BrandSymbol className="pointer-events-none absolute -left-20 -top-20 size-80 text-blue-900/[0.05]" core="rgb(201 177 131 / 0.5)" />
+          <BrandSymbol className="pointer-events-none absolute -bottom-24 -right-12 size-72 text-blue-900/[0.05]" core="rgb(201 177 131 / 0.5)" />
           <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-6">
-            <h2 id="final-title" className="heading-4 text-balance text-white sm:heading-2">
+            <h2 id="final-title" className="heading-4 text-balance text-blue-900 sm:heading-2">
               Ready to prepare before you choose a clinic?
             </h2>
-            <p className="text-pretty text-lg text-blue-100/80">
+            <p className="text-pretty text-lg text-blue-900/75">
               We message you on WhatsApp within 24 hours of payment, on any day.
             </p>
-            <Link href="/packages" className={`group ${goldCta}`}>
+            <Link href="/packages" className={`group ${primaryCta}`}>
               View packages
               <ArrowRight size={18} weight="bold" className="transition-transform duration-300 ease-brand group-hover:translate-x-0.5" />
             </Link>

@@ -9,7 +9,7 @@ const ring =
 export const inputClass =
   "block w-full min-h-12 rounded-xl border border-blue-900/20 bg-white px-4 py-2 text-base text-blue-900 placeholder:text-blue-900/40 transition-colors duration-300 ease-brand hover:border-blue-900/40 focus:border-blue-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-900/10 aria-[invalid=true]:border-red-700";
 
-export const buttonClass = `inline-flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-blue-900 px-6 py-2 text-base font-semibold text-white transition-[background-color,transform] duration-300 ease-brand hover:bg-blue-700 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 ${ring}`;
+export const buttonClass = `inline-flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-blue-700 px-6 py-2 text-base font-semibold text-white transition-[background-color,transform] duration-300 ease-brand hover:bg-blue-800 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 ${ring}`;
 
 export const secondaryButtonClass = `inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-blue-900/20 bg-white px-6 py-2 text-base font-semibold text-blue-900 transition-[background-color,border-color,transform] duration-300 ease-brand hover:border-blue-900/40 hover:bg-blue-50 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 ${ring}`;
 

@@ -39,7 +39,7 @@ export function CookieSettingsButton({ className }: { className?: string }) {
 }
 
 const choiceButton =
-  "inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-blue-900 bg-blue-900 px-4 py-2 text-sm font-semibold text-white transition-[background-color,transform] duration-300 ease-brand hover:bg-blue-700 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900";
+  "inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-blue-700 bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition-[background-color,transform] duration-300 ease-brand hover:bg-blue-800 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900";
 const quietButton =
   "inline-flex min-h-11 items-center justify-center rounded-full border border-blue-900/20 bg-transparent px-4 py-2 text-sm font-semibold text-blue-900 transition-[background-color,transform] duration-300 ease-brand hover:bg-blue-50 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-zinc-500 dark:text-zinc-50 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-900";
 

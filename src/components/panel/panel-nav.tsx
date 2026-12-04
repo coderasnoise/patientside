@@ -7,16 +7,15 @@ import { logOut } from "@/app/auth/actions";
 import { isMenuItemActive, type MenuItem } from "@/lib/staff/menu";
 import { BrandSymbol } from "@/components/site/brand";
 
-// The sidebar is ink navy in both light and dark mode, so it has its own focus ring.
 const navFocus =
-  "focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 focus-visible:ring-offset-blue-950";
+  "focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900";
 
 function Brand() {
   return (
-    <p className="flex items-center gap-3 px-3 text-base font-semibold text-white">
-      <BrandSymbol className="size-7 text-white" />
+    <p className="flex items-center gap-3 px-3 text-base font-semibold text-blue-900 dark:text-white">
+      <BrandSymbol className="size-7 text-blue-900 dark:text-white" />
       <span>
-        Patientside <span className="font-medium text-gold-400">Panel</span>
+        Patientside <span className="font-medium text-gold-600 dark:text-gold-400">Panel</span>
       </span>
     </p>
   );
@@ -42,12 +41,14 @@ function NavLinks({ items, pathname, onNavigate }: { items: MenuItem[]; pathname
               aria-current={active ? "page" : undefined}
               onClick={onNavigate}
               className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors duration-300 ease-brand ${navFocus} ${
-                active ? "bg-white/10 text-white" : "text-blue-100/75 hover:bg-white/5 hover:text-white"
+                active
+                  ? "bg-blue-50 text-blue-900 dark:bg-white/10 dark:text-white"
+                  : "text-zinc-700 hover:bg-zinc-100 hover:text-blue-900 dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-white"
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`size-1.5 shrink-0 rounded-full ${active ? "bg-gold-400" : "bg-white/20"}`}
+                className={`size-1.5 shrink-0 rounded-full ${active ? "bg-gold-500" : "bg-zinc-300 dark:bg-white/20"}`}
               />
               {item.label}
             </Link>
@@ -60,15 +61,15 @@ function NavLinks({ items, pathname, onNavigate }: { items: MenuItem[]; pathname
 
 function UserFooter({ userName, roleLabel }: { userName: string; roleLabel: string }) {
   return (
-    <div className="flex flex-col gap-3 border-t border-white/10 pt-4">
+    <div className="flex flex-col gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
       <div className="min-w-0 px-3">
-        <p className="break-words text-sm font-semibold text-white">{userName}</p>
-        <p className="text-xs font-medium text-gold-400">{roleLabel}</p>
+        <p className="break-words text-sm font-semibold text-zinc-900 dark:text-white">{userName}</p>
+        <p className="text-xs font-medium text-gold-700 dark:text-gold-400">{roleLabel}</p>
       </div>
       <form action={logOut}>
         <button
           type="submit"
-          className={`flex min-h-11 w-full items-center rounded-lg px-3 text-sm font-semibold text-blue-100/75 transition-colors duration-300 ease-brand hover:bg-white/5 hover:text-white ${navFocus}`}
+          className={`flex min-h-11 w-full items-center rounded-lg px-3 text-sm font-semibold text-zinc-700 transition-colors duration-300 ease-brand hover:bg-zinc-100 hover:text-blue-900 dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-white ${navFocus}`}
         >
           Çıkış yap
         </button>
@@ -136,7 +137,7 @@ export function PanelNav({ items, userName, roleLabel }: Props) {
   return (
     <>
       {/* Desktop: fixed-width left sidebar. */}
-      <aside className="hidden w-64 shrink-0 flex-col justify-between gap-6 bg-blue-950 p-4 md:sticky md:top-0 md:flex md:h-dvh">
+      <aside className="hidden w-64 shrink-0 flex-col justify-between gap-6 border-r border-zinc-200 bg-white p-4 md:sticky md:top-0 md:flex md:h-dvh dark:border-zinc-800 dark:bg-zinc-900">
         <nav aria-label="Panel menüsü" className="flex flex-col gap-6 pt-2">
           <Brand />
           <NavLinks items={items} pathname={pathname} />
@@ -145,7 +146,7 @@ export function PanelNav({ items, userName, roleLabel }: Props) {
       </aside>
 
       {/* Mobile: top bar with a menu button that opens a drawer. */}
-      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between bg-blue-950 px-2 md:hidden">
+      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 bg-white px-2 md:hidden dark:border-zinc-800 dark:bg-zinc-900">
         <Brand />
         <button
           ref={menuButtonRef}
@@ -153,7 +154,7 @@ export function PanelNav({ items, userName, roleLabel }: Props) {
           aria-expanded={open}
           aria-controls="panel-drawer"
           onClick={() => setOpen((v) => !v)}
-          className={`inline-flex min-h-11 items-center rounded-lg border border-white/20 px-4 text-sm font-semibold text-white hover:bg-white/10 ${navFocus}`}
+          className={`inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 text-sm font-semibold text-blue-900 hover:bg-zinc-100 dark:border-zinc-700 dark:text-white dark:hover:bg-white/10 ${navFocus}`}
         >
           Menü
         </button>
@@ -171,7 +172,7 @@ export function PanelNav({ items, userName, roleLabel }: Props) {
           role="dialog"
           aria-modal="true"
           aria-label="Menü"
-          className={`absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col justify-between gap-6 overflow-y-auto bg-blue-950 p-4 transition-transform duration-500 ease-brand motion-reduce:transition-none ${open ? "translate-x-0" : "-translate-x-full"}`}
+          className={`absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col justify-between gap-6 overflow-y-auto bg-white p-4 dark:bg-zinc-900 transition-transform duration-500 ease-brand motion-reduce:transition-none ${open ? "translate-x-0" : "-translate-x-full"}`}
         >
           <nav aria-label="Panel menüsü" className="flex flex-col gap-6">
             <div className="flex items-center justify-between">
@@ -180,7 +181,7 @@ export function PanelNav({ items, userName, roleLabel }: Props) {
                 ref={closeButtonRef}
                 type="button"
                 onClick={() => close(true)}
-                className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-white hover:bg-white/10 ${navFocus}`}
+                className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-blue-900 hover:bg-zinc-100 dark:text-white dark:hover:bg-white/10 ${navFocus}`}
               >
                 Kapat
               </button>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Minus, Plus } from "@phosphor-icons/react/ssr";
 import { PageIntro } from "@/components/site/page-intro";
-import { goldCta } from "@/components/site/ui";
+import { primaryCta } from "@/components/site/ui";
 import { buildFaqJsonLd, FAQ_ITEMS, serializeJsonLd } from "@/lib/site/faq";
 import { pageTitle } from "@/lib/site/config";
 
@@ -39,9 +39,9 @@ export default function FaqPage() {
           </details>
         ))}
       </div>
-      <div className="flex flex-col items-start gap-4 rounded-3xl bg-blue-900 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
+      <div className="flex flex-col items-start gap-4 rounded-3xl border border-gold-200 bg-gold-100 p-6 text-blue-900 sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <p className="heading-6">Ready to prepare?</p>
-        <Link href="/packages" className={goldCta}>
+        <Link href="/packages" className={primaryCta}>
           View packages
         </Link>
       </div>

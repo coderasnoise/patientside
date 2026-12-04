@@ -87,7 +87,7 @@ function HeaderBar({ pathname }: { pathname: string }) {
           </Link>
           <Link
             href="/packages"
-            className={`inline-flex min-h-11 items-center rounded-full bg-blue-900 px-5 text-sm font-semibold text-white transition-[background-color,transform] duration-300 ease-brand hover:bg-blue-700 active:scale-[0.98] ${focusRing}`}
+            className={`inline-flex min-h-11 items-center rounded-full bg-blue-700 px-5 text-sm font-semibold text-white transition-[background-color,transform] duration-300 ease-brand hover:bg-blue-800 active:scale-[0.98] ${focusRing}`}
           >
             View packages
           </Link>
@@ -136,7 +136,7 @@ function HeaderBar({ pathname }: { pathname: string }) {
             href="/packages"
             onClick={() => setOpen(false)}
             style={{ animationDelay: "300ms" }}
-            className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-blue-900 px-6 text-base font-semibold text-white motion-safe:animate-[menu-in_500ms_var(--ease-out-brand)_both] ${focusRing}`}
+            className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-blue-700 px-6 text-base font-semibold text-white motion-safe:animate-[menu-in_500ms_var(--ease-out-brand)_both] ${focusRing}`}
           >
             View packages
           </Link>

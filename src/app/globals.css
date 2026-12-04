@@ -20,7 +20,7 @@
 
 :root {
   color-scheme: light;
-  --background: #f8f7f3;
+  --background: #faf7f1;
   --foreground: #102c38;
   --muted-foreground: #46555c;
   --danger: #b91c1c;
@@ -36,9 +36,9 @@
   --color-blue-300: #a9c3cc;
   --color-blue-400: #86a8b4;
   --color-blue-500: #6b93a1;
-  --color-blue-600: #2f5a6b;
-  --color-blue-700: #1c3f4d;
-  --color-blue-800: #153441;
+  --color-blue-600: #2e6273;
+  --color-blue-700: #23505f;
+  --color-blue-800: #1a4050;
   --color-blue-900: #102c38;
   --color-blue-950: #0a1d25;
 
@@ -67,7 +67,7 @@
   --color-gold-700: #765f39;
   --color-gold-800: #5a482c;
 
-  --color-paper: #f8f7f3;
+  --color-paper: #faf7f1;
   --color-ink: #102c38;
 
   --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
