@@ -158,7 +158,15 @@ function Lawyers({
 }) {
   return (
     <section aria-label="Avukat" className="flex flex-col gap-3 border-t border-zinc-300 pt-3 dark:border-zinc-700">
-      <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">Avukat</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">Avukat</h3>
+        <Link
+          href={`/panel/hastalar/${contactId}/avukat-ozeti?donem=${period.id}`}
+          className={`inline-flex min-h-11 items-center text-base text-blue-800 underline dark:text-gold-300 ${panelFocusRing}`}
+        >
+          Avukat özeti
+        </Link>
+      </div>
       {period.lawyers.length === 0 ? <p className={`text-base ${muted}`}>Avukat atanmadı.</p> : null}
       {period.lawyers.map((l) => (
         <div key={l.id} className="flex flex-col gap-3 rounded-md border border-zinc-300 p-3 dark:border-zinc-700">

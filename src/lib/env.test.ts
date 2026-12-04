@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getIyzicoCallbackUrl, getIyzicoEnv, getServiceRoleKey, getSiteUrl, getSupabasePublicEnv, isStaffMfaRequired } from "./env";
+import { getAnthropicApiKey, getIyzicoCallbackUrl, getIyzicoEnv, getServiceRoleKey, getSiteUrl, getSupabasePublicEnv, isStaffMfaRequired } from "./env";
 
 describe("getSupabasePublicEnv", () => {
   it("names the missing URL variable", () => {
@@ -73,5 +73,13 @@ describe("isStaffMfaRequired", () => {
   });
   it("is off when unset", () => {
     expect(isStaffMfaRequired({})).toBe(false);
+  });
+});
+
+describe("getAnthropicApiKey", () => {
+  it("is optional and trims", () => {
+    expect(getAnthropicApiKey({})).toBeUndefined();
+    expect(getAnthropicApiKey({ ANTHROPIC_API_KEY: "  " })).toBeUndefined();
+    expect(getAnthropicApiKey({ ANTHROPIC_API_KEY: " k " })).toBe("k");
   });
 });
