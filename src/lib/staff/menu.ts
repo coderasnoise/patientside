@@ -2,11 +2,12 @@ import type { StaffRole } from "./access";
 
 export type MenuItem = { href: string; label: string };
 
-// Menu of the staff panel. "Güvenlik" (two-factor) is for every staff member. "Rakamlar", "Ekip" and "İçerik" are for admins only (the pages and actions check again).
+// Menu of the staff panel. "Rehber" (handbook) and "Güvenlik" (two-factor) are for every staff member. "Rakamlar", "Ekip" and "İçerik" are for admins only (the pages and actions check again).
 export function buildMenuItems(role: StaffRole): MenuItem[] {
   const items: MenuItem[] = [
     { href: "/panel", label: "Genel Bakış" },
     { href: "/panel/hastalar", label: "Hastalar" },
+    { href: "/panel/rehber", label: "Rehber" },
   ];
   if (role === "admin") {
     items.push({ href: "/panel/rakamlar", label: "Rakamlar" });
