@@ -8,7 +8,7 @@ export const metadata = { title: "İçerik | Patientside Panel" };
 async function Links() {
   await requireAdmin();
   const link =
-    "text-lg font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700";
+    "text-lg font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-900 dark:text-gold-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700";
   return (
     <ul className="grid gap-4 sm:grid-cols-2">
       <li className={`${panelCardClass} flex flex-col gap-2`}>

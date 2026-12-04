@@ -42,13 +42,13 @@ function NavLinks({ items, pathname, onNavigate }: { items: MenuItem[]; pathname
               onClick={onNavigate}
               className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors duration-300 ease-brand ${navFocus} ${
                 active
-                  ? "bg-blue-50 text-blue-900 dark:bg-white/10 dark:text-white"
+                  ? "bg-blue-50 text-blue-900 dark:bg-gold-400/10 dark:text-gold-200"
                   : "text-zinc-700 hover:bg-zinc-100 hover:text-blue-900 dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-white"
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`size-1.5 shrink-0 rounded-full ${active ? "bg-gold-500" : "bg-zinc-300 dark:bg-white/20"}`}
+                className={`size-1.5 shrink-0 rounded-full ${active ? "bg-gold-400" : "bg-zinc-300 dark:bg-zinc-600"}`}
               />
               {item.label}
             </Link>

@@ -60,7 +60,7 @@ export function PackageForm({
 
       <fieldset className="flex flex-col gap-3 rounded-lg border border-zinc-300 p-4 dark:border-zinc-700">
         <legend className="px-1 text-sm font-semibold text-zinc-900 dark:text-zinc-100">Fiyatlar</legend>
-        <p id="pkg-price-note" className="rounded-md border border-amber-700 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-100">
+        <p id="pkg-price-note" className="rounded-md border border-amber-700 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-400 dark:bg-amber-400/10 dark:text-amber-100">
           Fiyat değişikliği yalnızca YENİ ödemeleri etkiler; geçmiş ödemeler ve mevcut hizmet dönemleri değişmez.
           Ödeme tutarı her zaman ödeme anında veritabanından okunur, tarayıcıdan gelen tutara güvenilmez.
         </p>

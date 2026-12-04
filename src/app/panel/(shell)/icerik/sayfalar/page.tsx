@@ -46,11 +46,11 @@ async function PageRows() {
           </p>
           <p className="flex flex-wrap gap-4 text-sm font-medium">
             <Link href={`/panel/icerik/sayfalar/${p.slug}`} aria-label={`${p.title} sayfasını düzenle`}
-              className="text-blue-800 underline underline-offset-2 dark:text-blue-300">
+              className="text-blue-800 underline underline-offset-2 dark:text-gold-300">
               Düzenle
             </Link>
             <Link href={`/panel/icerik/sayfalar/${p.slug}/onizleme`} aria-label={`${p.title} sayfasını önizle`}
-              className="text-blue-800 underline underline-offset-2 dark:text-blue-300">
+              className="text-blue-800 underline underline-offset-2 dark:text-gold-300">
               Önizleme
             </Link>
           </p>

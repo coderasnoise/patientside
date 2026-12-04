@@ -22,7 +22,7 @@ async function PanelFrame({ children }: { children: ReactNode }) {
         userName={staff.fullName || staff.email}
         roleLabel={roleLabel(staff.role)}
       />
-      <main id="panel-main" className="min-w-0 flex-1 p-4 md:p-10">
+      <main id="panel-main" className="mx-auto w-full min-w-0 max-w-7xl flex-1 p-4 sm:p-6 md:p-10">
         {children}
       </main>
     </div>
@@ -31,10 +31,10 @@ async function PanelFrame({ children }: { children: ReactNode }) {
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
   return (
-    <div lang="tr" className="theme-auto flex flex-1 flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <div lang="tr" className="theme-dark flex flex-1 flex-col bg-zinc-950 text-zinc-100">
       <a
         href="#panel-main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-zinc-900 dark:focus:bg-zinc-900 dark:focus:text-zinc-100"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-gold-400 focus:px-3 focus:py-2 focus:font-semibold focus:text-blue-950"
       >
         İçeriğe geç
       </a>

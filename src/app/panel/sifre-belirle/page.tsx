@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { SetPasswordForm } from "@/components/panel/set-password-form";
-import { PageHeading } from "@/components/panel/ui";
+import { PanelAuthShell } from "@/components/panel/ui";
 import { requireStaff } from "@/lib/staff/context";
 
 export const metadata = {
@@ -17,17 +17,10 @@ async function Guarded() {
 
 export default function SetPasswordPage() {
   return (
-    <main
-      lang="tr"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-12 text-zinc-900 dark:text-zinc-100"
-    >
-      <PageHeading>Şifre belirle</PageHeading>
-      <p className="text-base text-zinc-800 dark:text-zinc-200">
-        Hesabınızı kullanmaya başlamak için bir şifre belirleyin.
-      </p>
-      <Suspense fallback={<p className="text-base text-zinc-700 dark:text-zinc-300">Yükleniyor...</p>}>
+    <PanelAuthShell title="Şifre belirle" intro="Hesabınızı kullanmaya başlamak için bir şifre belirleyin.">
+      <Suspense fallback={<p className="text-base text-zinc-300">Yükleniyor...</p>}>
         <Guarded />
       </Suspense>
-    </main>
+    </PanelAuthShell>
   );
 }

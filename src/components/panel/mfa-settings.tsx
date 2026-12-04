@@ -119,10 +119,10 @@ export function MfaSettings({ enabled, required }: { enabled: boolean; required:
       <p className="text-base text-zinc-900 dark:text-zinc-100">
         İki adımlı doğrulama:{" "}
         <span
-          className={`rounded-md border px-2 py-0.5 text-sm font-medium ${
+          className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
             enabled
-              ? "border-green-700 text-green-900 dark:border-green-400 dark:text-green-200"
-              : "border-zinc-500 text-zinc-800 dark:text-zinc-200"
+              ? "border-green-700/30 bg-green-50 text-green-900 dark:border-green-400/30 dark:bg-green-400/10 dark:text-green-200"
+              : "border-zinc-500/30 bg-zinc-100 text-zinc-800 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200"
           }`}
         >
           {enabled ? "Açık" : "Kapalı"}

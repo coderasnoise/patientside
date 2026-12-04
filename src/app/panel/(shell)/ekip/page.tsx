@@ -69,7 +69,7 @@ export default function TeamPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-8">
       <PageHeading>Ekip</PageHeading>
-      <section aria-labelledby="add-heading" className="flex flex-col gap-4">
+      <section aria-labelledby="add-heading" className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
         <h2 id="add-heading" className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
           Yeni çalışan ekle
         </h2>
@@ -77,7 +77,7 @@ export default function TeamPage() {
           <AddStaffSection />
         </Suspense>
       </section>
-      <section aria-labelledby="team-heading" className="flex flex-col gap-4">
+      <section aria-labelledby="team-heading" className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
         <h2 id="team-heading" className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
           Ekip üyeleri
         </h2>

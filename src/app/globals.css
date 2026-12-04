@@ -7,16 +7,11 @@
  * The Tailwind `blue` scale is remapped to the brand navy and `zinc` to a navy tinted neutral, so every
  * existing component (site, checkout, account, panel) picks up the brand without class churn.
  *
- * Dark mode: the public site, auth, checkout and account pages are light only (the brand is a light,
- * paper and ink identity). Only the staff panel follows the system setting; it opts in with `.theme-auto`.
+ * Themes: the public site, auth, checkout and account pages are light only. The staff panel is always
+ * dark: it opts in with `.theme-dark`, which turns on every `dark:` utility inside it and swaps the dark
+ * end of the neutral scale for brand navy (see the `.theme-dark` block below).
  */
-@custom-variant dark {
-  @media (prefers-color-scheme: dark) {
-    &:where(.theme-auto, .theme-auto *) {
-      @slot;
-    }
-  }
-}
+@custom-variant dark (&:where(.theme-dark, .theme-dark *));
 
 :root {
   color-scheme: light;
@@ -83,15 +78,27 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  .theme-auto {
-    color-scheme: dark;
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --muted-foreground: #a1a1aa;
-    --danger: #f87171;
-    --control-border: #71717a;
-  }
+/* Staff panel: always dark, in brand navy. Surfaces step up in lightness from the page (950) to cards
+   (900) to hover and dividers (800, 700). Text steps (100 to 400) keep at least 4.5:1 on the 900 card. */
+.theme-dark {
+  color-scheme: dark;
+  --background: #071820;
+  --foreground: #eef3f4;
+  --muted-foreground: #9bb1ba;
+  --danger: #f87171;
+  --control-border: #6b8794;
+
+  --color-zinc-50: #f7f9fa;
+  --color-zinc-100: #eef3f4;
+  --color-zinc-200: #dbe5e8;
+  --color-zinc-300: #c1d0d5;
+  --color-zinc-400: #9bb1ba;
+  --color-zinc-500: #6b8794;
+  --color-zinc-600: #46646f;
+  --color-zinc-700: #2a4855;
+  --color-zinc-800: #183745;
+  --color-zinc-900: #0e2733;
+  --color-zinc-950: #071820;
 }
 
 body {
