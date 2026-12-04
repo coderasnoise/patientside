@@ -16,6 +16,10 @@
 All absolute URLs use `NEXT_PUBLIC_SITE_URL` (then the Vercel production domain, then localhost). It is read at
 build time, so set it for Production before the build that should go live.
 
+Current value for Production: `https://patientside-opal.vercel.app` (the Vercel domain). When the real domain
+is connected, change `NEXT_PUBLIC_SITE_URL` in Vercel to it and redeploy, so the sitemap, robots.txt, canonical
+and social URLs move to the new domain.
+
 ## Adding a post
 
 1. Copy `src/lib/blog/posts/sample-draft-post-layout.ts` to a new file named after the slug.
