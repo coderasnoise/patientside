@@ -9,7 +9,7 @@
 | `IYZICO_API_KEY` | server only | iyzico merchant API key (sandbox keys start with `sandbox-`) |
 | `IYZICO_SECRET_KEY` | server only | iyzico merchant secret key, used to sign requests |
 | `IYZICO_BASE_URL` | server only | iyzico API base URL; empty = sandbox `https://sandbox-api.iyzipay.com` |
-| `NEXT_PUBLIC_SITE_URL` | browser + server | fixed public origin (no trailing slash); builds the iyzico `callbackUrl`, must be https and publicly reachable |
+| `NEXT_PUBLIC_SITE_URL` | browser + server | fixed public origin (no trailing slash); builds the iyzico `callbackUrl`, the sitemap, robots.txt, canonical and Open Graph URLs (read at build time, redeploy after a change). Must be https and publicly reachable. Production: `https://patientside-opal.vercel.app` until the real domain is connected |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | browser + server | business WhatsApp number for the thank-you page button: digits only, E.164 without `+` (e.g. `447700900123`). Optional: if missing or invalid the page shows "We will contact you on WhatsApp shortly" instead of a button (never a broken link). The business number does not exist yet |
 | `NEXT_PUBLIC_COMPANY_NAME` | browser + server | optional legal company name for the public footer; hidden when empty. Read in `src/lib/site/config.ts` (the only place that also holds the working brand name) |
 | `NEXT_PUBLIC_COMPANY_ADDRESS` | browser + server | optional company address for the footer; hidden when empty |

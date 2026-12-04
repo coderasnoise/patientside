@@ -1,16 +1,21 @@
 import Link from "next/link";
 import { CookieSettingsButton } from "@/components/consent/cookie-consent";
+import { listPosts } from "@/lib/blog";
 import { companyLines, NON_MEDICAL_DISCLAIMER, readCompanyInfo, SITE_NAME, SITE_TAGLINE } from "@/lib/site/config";
 
 const footLink =
   "inline-flex min-h-11 items-center rounded-md text-sm text-blue-900/70 transition-colors duration-300 ease-brand hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2";
 
-const SITE_LINKS = [
-  { href: "/#how-it-works", label: "How it works" },
-  { href: "/packages", label: "Packages" },
-  { href: "/faq", label: "FAQ" },
-  { href: "/login", label: "Log in" },
-] as const;
+// The blog link appears once there is a post to read (in production: a published one).
+function siteLinks(hasPosts: boolean) {
+  return [
+    { href: "/#how-it-works", label: "How it works" },
+    { href: "/packages", label: "Packages" },
+    { href: "/faq", label: "FAQ" },
+    ...(hasPosts ? [{ href: "/blog", label: "Blog" }] : []),
+    { href: "/login", label: "Log in" },
+  ];
+}
 
 const LEGAL_LINKS = [
   { href: "/p/terms", label: "Terms" },
@@ -21,6 +26,7 @@ const LEGAL_LINKS = [
 
 export function SiteFooter() {
   const lines = companyLines(readCompanyInfo());
+  const links = siteLinks(listPosts().length > 0);
   return (
     <footer className="relative mt-24 overflow-hidden border-t border-blue-900/10 bg-white text-blue-900">
       <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-4 py-16 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
@@ -33,7 +39,7 @@ export function SiteFooter() {
           <div className="flex flex-col gap-2">
             <p className="caption-3 text-gold-700">Site</p>
             <ul>
-              {SITE_LINKS.map((l) => (
+              {links.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className={footLink}>
                     {l.label}

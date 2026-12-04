@@ -77,7 +77,5 @@ export function buildFaqJsonLd(items: readonly FaqItem[]): {
   };
 }
 
-// JSON for a <script type="application/ld+json"> tag. '<' is escaped so that text can never close the tag.
-export function serializeJsonLd(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, "\\u003c");
-}
+// Kept here for existing imports; the one implementation lives in the SEO helpers.
+export { serializeJsonLd } from "@/lib/seo/jsonld";

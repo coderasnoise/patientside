@@ -9,14 +9,23 @@ import { Reveal } from "@/components/site/reveal";
 import { TaglineReveal } from "@/components/site/tagline-reveal";
 import { container, eyebrow, focusRing, primaryCta, secondaryCta } from "@/components/site/ui";
 import { FAQ_ITEMS } from "@/lib/site/faq";
+import { organizationJsonLd, serializeJsonLd, websiteJsonLd } from "@/lib/seo/jsonld";
+import { pageOpenGraph } from "@/lib/seo/metadata";
+import { siteOrigin } from "@/lib/seo/url";
 import { pageTitle, SITE_NAME } from "@/lib/site/config";
+
+const HOME_DESCRIPTION =
+  "Paid, independent consultancy for people abroad who are considering a clinic. Not tied to any clinic, no commissions. We tell you what to ask and what to check. No medical advice.";
 
 export const metadata: Metadata = {
   title: { absolute: `${SITE_NAME} | Independent consultancy before you choose a clinic` },
-  description:
-    "Paid, independent consultancy for people abroad who are considering a clinic. Not tied to any clinic, no commissions. We tell you what to ask and what to check. No medical advice.",
+  description: HOME_DESCRIPTION,
   alternates: { canonical: "/" },
-  openGraph: { title: pageTitle("Independent consultancy before you choose a clinic"), type: "website" },
+  openGraph: pageOpenGraph({
+    title: pageTitle("Independent consultancy before you choose a clinic"),
+    description: HOME_DESCRIPTION,
+    path: "/",
+  }),
 };
 
 type SearchParams = Promise<{ account?: string | string[] }>;
@@ -120,6 +129,10 @@ function HeroVisual() {
 export default function Home({ searchParams }: { searchParams?: SearchParams }) {
   return (
     <main className="flex flex-1 flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd([organizationJsonLd(siteOrigin()), websiteJsonLd(siteOrigin())]) }}
+      />
       <div className={`${container} empty:hidden`}>
         <Suspense fallback={null}>
           <DeletedNotice searchParams={searchParams} />
