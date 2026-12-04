@@ -1,66 +1,89 @@
-import Link from "next/link";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { logOut } from "@/app/auth/actions";
-import { AuthShell, FormMessage, linkClass, secondaryButtonClass } from "@/components/auth/ui";
-import { createClient } from "@/lib/supabase/server";
+import {
+  AccessCard,
+  AccountIntro,
+  AccountSettings,
+  AccountShell,
+  ExtraPackages,
+  PaymentHistory,
+  PeriodHistory,
+  PhoneNotice,
+} from "@/components/account/overview";
+import { FormMessage } from "@/components/auth/ui";
+import { getAccountOverview, type AccountOverview } from "@/lib/account/data";
+import { accessSummary, pickAccountCurrency } from "@/lib/account/overview";
+import { countryFromHeaders, currencyForCountry } from "@/lib/currency/suggest";
+import { getActivePackages } from "@/lib/packages/queries";
+import type { PackageInfo } from "@/lib/packages/mapping";
+import { currentTimeMs } from "@/lib/sla/now";
 
 export const metadata = { title: "Account | Patientside" };
 
-async function AccountDetails({ phoneVerified }: { phoneVerified: boolean }) {
-  let email: string | undefined;
+type SearchParams = Promise<{ phone?: string | string[]; currency?: string | string[] }>;
+
+async function AccountContent({ searchParams }: { searchParams: SearchParams }) {
+  const { phone, currency: currencyParam } = await searchParams;
+
+  let overview: AccountOverview | null = null;
+  let failed = false;
   try {
-    const supabase = await createClient();
-    const { data } = await supabase.auth.getUser();
-    email = data.user?.email ?? undefined;
+    overview = await getAccountOverview();
   } catch {
-    email = undefined;
+    failed = true;
   }
-  if (!email) redirect("/login");
+  if (!failed && !overview) redirect("/login?next=/account");
+  if (failed || !overview) {
+    return <FormMessage kind="error">Something went wrong. Please try again in a moment.</FormMessage>;
+  }
+
+  // Extra package cards read the live catalogue with the patient's session (not the cached public copy),
+  // like checkout does, so a price an admin just changed shows the same amount checkout will charge.
+  let packages: PackageInfo[] | null = null;
+  try {
+    packages = await getActivePackages();
+  } catch {
+    packages = null;
+  }
+
+  const h = await headers();
+  const currency = pickAccountCurrency(currencyParam, overview.payments, currencyForCountry(countryFromHeaders(h)));
+  const now = currentTimeMs();
+  const summary = accessSummary(overview.periods, now);
+
   return (
     <>
-      {phoneVerified ? <FormMessage kind="info">Phone verified</FormMessage> : null}
-      <p className="text-base text-zinc-800">
-        Signed in as <strong className="break-all">{email}</strong>
-      </p>
-      <p className="text-base text-zinc-800">
-        <Link href="/packages" className={linkClass}>
-          View packages
-        </Link>
-      </p>
-      <p className="text-base text-zinc-800">
-        <Link href="/account/delete" className={linkClass}>
-          Delete my account
-        </Link>
-      </p>
-      <form action={logOut}>
-        <button type="submit" className={secondaryButtonClass}>
-          Log out
-        </button>
-      </form>
+      <AccountIntro email={overview.email} />
+      {phone === "verified" ? <FormMessage kind="info">Phone verified</FormMessage> : null}
+      <AccessCard summary={summary} />
+      {overview.phoneVerified ? null : <PhoneNotice />}
+      <ExtraPackages packages={packages} currency={currency} hasActive={summary.state === "active"} />
+      <PeriodHistory periods={overview.periods} now={now} />
+      <PaymentHistory payments={overview.payments} />
+      <AccountSettings />
     </>
   );
 }
 
-async function AccountContent({
-  searchParams,
-}: {
-  searchParams: Promise<{ phone?: string | string[] }>;
-}) {
-  const { phone } = await searchParams;
-  return <AccountDetails phoneVerified={phone === "verified"} />;
+function AccountSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-8">
+      <p className="sr-only">Loading your account...</p>
+      <div className="h-24 w-2/3 animate-pulse rounded-2xl bg-blue-900/5" />
+      <div className="h-56 animate-pulse rounded-3xl bg-blue-900/10" />
+      <div className="h-64 animate-pulse rounded-3xl bg-blue-900/5" />
+    </div>
+  );
 }
 
-export default function AccountPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ phone?: string | string[] }>;
-}) {
+export default function AccountPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <AuthShell title="Your account">
-      <Suspense fallback={<p className="text-base text-zinc-800">Loading...</p>}>
+    <AccountShell logOut={logOut}>
+      <Suspense fallback={<AccountSkeleton />}>
         <AccountContent searchParams={searchParams} />
       </Suspense>
-    </AuthShell>
+    </AccountShell>
   );
 }

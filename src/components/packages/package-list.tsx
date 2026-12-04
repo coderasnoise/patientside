@@ -7,7 +7,16 @@ export function checkoutHref(packageId: string, currency: CurrencyCode): string 
   return `/checkout?package=${encodeURIComponent(packageId)}&currency=${currency}`;
 }
 
-export function CurrencySwitcher({ current }: { current: CurrencyCode }) {
+// basePath/hash let the patient account screen reuse the switcher for its extra package cards.
+export function CurrencySwitcher({
+  current,
+  basePath = "/packages",
+  hash = "",
+}: {
+  current: CurrencyCode;
+  basePath?: string;
+  hash?: string;
+}) {
   return (
     <nav aria-label="Currency" className="flex flex-wrap items-center gap-3">
       <span className="text-sm font-semibold text-blue-900">Currency</span>
@@ -15,7 +24,7 @@ export function CurrencySwitcher({ current }: { current: CurrencyCode }) {
         {CURRENCIES.map((c) => (
           <li key={c}>
             <Link
-              href={`/packages?currency=${c}`}
+              href={`${basePath}?currency=${c}${hash}`}
               aria-current={c === current ? "true" : undefined}
               className={
                 c === current
