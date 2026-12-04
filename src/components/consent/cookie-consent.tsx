@@ -39,9 +39,9 @@ export function CookieSettingsButton({ className }: { className?: string }) {
 }
 
 const choiceButton =
-  "inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-blue-700 bg-blue-700 px-4 py-2 text-base font-semibold text-white hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900";
+  "inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-blue-700 bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition-[background-color,transform] duration-300 ease-brand hover:bg-blue-800 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-900";
 const quietButton =
-  "inline-flex min-h-11 items-center justify-center rounded-md border border-zinc-400 bg-transparent px-4 py-2 text-base font-medium text-zinc-900 hover:bg-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-zinc-500 dark:text-zinc-50 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-900";
+  "inline-flex min-h-11 items-center justify-center rounded-full border border-blue-900/20 bg-transparent px-4 py-2 text-sm font-semibold text-blue-900 transition-[background-color,transform] duration-300 ease-brand hover:bg-blue-50 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-zinc-500 dark:text-zinc-50 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-900";
 
 // Non-modal, fixed to the bottom: the page underneath keeps its layout (no shift) and stays usable.
 export function CookieBanner() {
@@ -89,7 +89,7 @@ export function CookieBanner() {
       onKeyDown={(e) => {
         if (e.key === "Escape" && hasChoice) closeCookieSettings();
       }}
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-300 bg-white p-4 text-zinc-900 shadow-lg outline-none sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md sm:rounded-lg sm:border dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-blue-900/10 bg-white p-4 text-blue-900 shadow-[0_24px_48px_-24px_rgb(16_44_56/0.35)] outline-none sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md sm:rounded-3xl sm:border sm:p-6 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
     >
       <h2 id={titleId} className="text-base font-semibold">
         Cookies
@@ -115,7 +115,7 @@ export function CookieBanner() {
               type="checkbox"
               checked={analytics}
               onChange={(e) => setAnalytics(e.target.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              className="mt-0.5 size-5 shrink-0 accent-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2"
             />
             <span>
               <span className="font-medium">Analytics</span>
@@ -127,7 +127,7 @@ export function CookieBanner() {
               type="checkbox"
               checked={marketing}
               onChange={(e) => setMarketing(e.target.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              className="mt-0.5 size-5 shrink-0 accent-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2"
             />
             <span>
               <span className="font-medium">Marketing</span>

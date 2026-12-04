@@ -1,11 +1,76 @@
 @import "tailwindcss";
 
+/*
+ * PatientSide design tokens.
+ *
+ * Brand: logo concept 5 "The Space Within". Ink navy #102C38 and seal gold #C9B183.
+ * The Tailwind `blue` scale is remapped to the brand navy and `zinc` to a navy tinted neutral, so every
+ * existing component (site, checkout, account, panel) picks up the brand without class churn.
+ *
+ * Dark mode: the public site, auth, checkout and account pages are light only (the brand is a light,
+ * paper and ink identity). Only the staff panel follows the system setting; it opts in with `.theme-auto`.
+ */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(.theme-auto, .theme-auto *) {
+      @slot;
+    }
+  }
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --muted-foreground: #3f3f46;
+  color-scheme: light;
+  --background: #faf7f1;
+  --foreground: #102c38;
+  --muted-foreground: #46555c;
   --danger: #b91c1c;
-  --control-border: #71717a;
+  --control-border: #6b7a80;
+  --ease-out-brand: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme {
+  /* Brand navy, mapped onto `blue`. 700 is the primary action colour, 900 the logo ink. */
+  --color-blue-50: #f3f7f8;
+  --color-blue-100: #e3ecef;
+  --color-blue-200: #cbdbe0;
+  --color-blue-300: #a9c3cc;
+  --color-blue-400: #86a8b4;
+  --color-blue-500: #6b93a1;
+  --color-blue-600: #2e6273;
+  --color-blue-700: #23505f;
+  --color-blue-800: #1a4050;
+  --color-blue-900: #102c38;
+  --color-blue-950: #0a1d25;
+
+  /* Navy tinted neutral, mapped onto `zinc`. */
+  --color-zinc-50: oklch(0.985 0.003 215);
+  --color-zinc-100: oklch(0.965 0.005 215);
+  --color-zinc-200: oklch(0.918 0.008 215);
+  --color-zinc-300: oklch(0.868 0.011 215);
+  --color-zinc-400: oklch(0.708 0.016 215);
+  --color-zinc-500: oklch(0.552 0.018 215);
+  --color-zinc-600: oklch(0.442 0.018 215);
+  --color-zinc-700: oklch(0.372 0.018 215);
+  --color-zinc-800: oklch(0.274 0.018 215);
+  --color-zinc-900: oklch(0.212 0.017 215);
+  --color-zinc-950: oklch(0.15 0.014 215);
+
+  /* Seal gold accent. 400 is the logo gold; 700 is the darkest that still reads as gold and passes
+     4.5:1 on paper for small text. */
+  --color-gold-50: #faf7f0;
+  --color-gold-100: #f3ecdc;
+  --color-gold-200: #e7dabd;
+  --color-gold-300: #d9c59d;
+  --color-gold-400: #c9b183;
+  --color-gold-500: #b49867;
+  --color-gold-600: #957a4c;
+  --color-gold-700: #765f39;
+  --color-gold-800: #5a482c;
+
+  --color-paper: #faf7f1;
+  --color-ink: #102c38;
+
+  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -14,12 +79,13 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-danger: var(--danger);
   --color-control-border: var(--control-border);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-manrope);
   --font-mono: var(--font-geist-mono);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  .theme-auto {
+    color-scheme: dark;
     --background: #0a0a0a;
     --foreground: #ededed;
     --muted-foreground: #a1a1aa;
@@ -31,5 +97,112 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-manrope), system-ui, sans-serif;
+  font-feature-settings: "ss01" off;
+}
+
+::selection {
+  background: var(--color-gold-200);
+  color: var(--color-ink);
+}
+
+/* Named text styles (landing page design system). */
+@utility heading-1 {
+  font-size: var(--text-6xl);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+@utility heading-2 {
+  font-size: var(--text-5xl);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+@utility heading-3 {
+  font-size: var(--text-4xl);
+  line-height: var(--text-4xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+@utility heading-4 {
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+@utility heading-5 {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@utility heading-6 {
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  font-weight: 600;
+}
+@utility title-2 {
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: 500;
+}
+@utility title-3 {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 500;
+}
+@utility body-3 {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 400;
+}
+@utility body-6 {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 400;
+}
+@utility caption-3 {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Scroll reveal. Elements start hidden only when scripting is on, so content is never lost without JS. */
+@media (scripting: enabled) {
+  [data-reveal] {
+    opacity: 0;
+    transform: translateY(32px);
+    transition:
+      opacity 700ms var(--ease-out-brand),
+      transform 700ms var(--ease-out-brand);
+  }
+  [data-reveal][data-revealed="true"] {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (scripting: enabled) and (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    transform: none;
+    transition: opacity 300ms var(--ease-out-brand);
+  }
+}
+
+/* Tagline reveal: words go from muted to full ink one by one. */
+.tagline-word {
+  transition: color 500ms var(--ease-out-brand);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
