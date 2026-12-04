@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/site/package-teaser", () => ({
   PackageTeaser: () => <p>teaser</p>,
+  PackageTeaserSkeleton: () => null,
 }));
 
 import Home from "./page";

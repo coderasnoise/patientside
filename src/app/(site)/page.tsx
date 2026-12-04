@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, use, type ReactNode } from "react";
-import { FormMessage, linkClass } from "@/components/auth/ui";
-import { PackageTeaser } from "@/components/site/package-teaser";
+import { ArrowRight, Check, ChatCircleText, Minus, Plus, X } from "@phosphor-icons/react/ssr";
+import { FormMessage } from "@/components/auth/ui";
+import { BrandSymbol } from "@/components/site/brand";
+import { PackageTeaser, PackageTeaserSkeleton } from "@/components/site/package-teaser";
+import { Reveal } from "@/components/site/reveal";
+import { TaglineReveal } from "@/components/site/tagline-reveal";
+import { container, eyebrow, focusRing, goldCta, primaryCta, secondaryCta } from "@/components/site/ui";
+import { FAQ_ITEMS } from "@/lib/site/faq";
 import { pageTitle, SITE_NAME } from "@/lib/site/config";
 
 export const metadata: Metadata = {
@@ -26,11 +32,6 @@ function DeletedNotice({ searchParams }: { searchParams?: SearchParams }) {
   );
 }
 
-const primaryCta =
-  "inline-flex min-h-12 items-center justify-center rounded-md bg-blue-700 px-6 py-3 text-lg font-semibold text-white hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-950";
-const secondaryCta =
-  "inline-flex min-h-12 items-center justify-center rounded-md border border-zinc-400 px-6 py-3 text-lg font-medium text-zinc-900 hover:bg-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-zinc-500 dark:text-zinc-50 dark:hover:bg-zinc-800 dark:focus-visible:ring-offset-zinc-950";
-
 const STEPS = [
   { title: "Create your account", text: "Sign up and verify your phone number." },
   { title: "Choose a package and pay", text: "Pick a package and pay by card in GBP, EUR or TRY." },
@@ -53,155 +54,265 @@ const NEVER = [
   "We do not promise outcomes.",
 ] as const;
 
-function Section({
+const PROOF = ["Not tied to any clinic", "No commission from clinics", "WhatsApp within 24 hours of payment"] as const;
+
+const HOME_FAQ = FAQ_ITEMS.slice(0, 5);
+
+function SectionHeading({
   id,
+  kicker,
   title,
-  children,
   intro,
+  center,
 }: {
-  id?: string;
-  title: string;
+  id: string;
+  kicker: string;
+  title: ReactNode;
   intro?: string;
-  children: ReactNode;
+  center?: boolean;
 }) {
   return (
-    <section
-      id={id}
-      aria-labelledby={id ? `${id}-title` : undefined}
-      className="mx-auto flex w-full max-w-5xl scroll-mt-4 flex-col gap-6 px-4 py-12"
-    >
-      <div className="flex max-w-2xl flex-col gap-2">
-        <h2
-          id={id ? `${id}-title` : undefined}
-          className="text-balance text-2xl font-semibold text-zinc-900 sm:text-3xl dark:text-zinc-50"
-        >
-          {title}
-        </h2>
-        {intro ? <p className="text-pretty text-base text-zinc-700 dark:text-zinc-300">{intro}</p> : null}
-      </div>
-      {children}
-    </section>
+    <div className={`flex max-w-2xl flex-col gap-4 ${center ? "mx-auto items-center text-center" : ""}`}>
+      <p className={eyebrow}>{kicker}</p>
+      <h2 id={id} className="heading-5 text-balance text-blue-900 sm:heading-3">
+        {title}
+      </h2>
+      {intro ? <p className="body-3 text-pretty text-blue-900/70 sm:text-lg">{intro}</p> : null}
+    </div>
   );
 }
 
-function Tick({ no }: { no?: boolean }) {
+// Hero illustration built from the brand symbol and the real service steps (no invented content).
+function HeroVisual() {
   return (
-    <span
-      aria-hidden="true"
-      className={`mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-        no
-          ? "bg-zinc-200 text-zinc-900 dark:bg-zinc-700 dark:text-zinc-50"
-          : "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200"
-      }`}
-    >
-      {no ? "✕" : "✓"}
-    </span>
+    <div aria-hidden="true" className="relative mx-auto w-full max-w-md lg:max-w-none">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-blue-900 sm:aspect-square lg:aspect-[4/5]">
+        <BrandSymbol
+          className="absolute -right-[18%] -top-[12%] w-[95%] text-white/[0.06]"
+          core="var(--color-gold-400)"
+        />
+        <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-4 sm:p-6">
+          <div className="flex items-center gap-3 self-start rounded-full bg-white/10 py-2 pl-2 pr-4 text-sm text-white backdrop-blur-md">
+            <span className="inline-flex size-8 items-center justify-center rounded-full bg-gold-400 text-blue-950">
+              <ChatCircleText size={18} weight="fill" />
+            </span>
+            WhatsApp, within 24 hours of payment
+          </div>
+          <div className="rounded-3xl bg-paper p-5 shadow-[0_24px_48px_-24px_rgb(0_0_0/0.5)]">
+            <p className="caption-3 text-gold-700">What you get</p>
+            <ul className="mt-3 flex flex-col gap-3">
+              {GET.slice(0, 3).map((t) => (
+                <li key={t} className="flex gap-3 text-sm text-blue-900">
+                  <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-900 text-gold-300">
+                    <Check size={12} weight="bold" />
+                  </span>
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
 export default function Home({ searchParams }: { searchParams?: SearchParams }) {
   return (
     <main className="flex flex-1 flex-col">
-      <div className="mx-auto w-full max-w-5xl px-4 pt-6">
+      <div className={`${container} empty:hidden`}>
         <Suspense fallback={null}>
           <DeletedNotice searchParams={searchParams} />
         </Suspense>
       </div>
 
-      <section aria-labelledby="hero-title" className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-12 sm:py-20">
-        <h1
-          id="hero-title"
-          className="max-w-[680px] text-balance text-4xl font-semibold text-zinc-900 sm:text-5xl dark:text-zinc-50"
-        >
-          Independent guidance before you choose a clinic
-        </h1>
-        <p className="max-w-[680px] text-pretty text-lg text-zinc-700 dark:text-zinc-300">
-          {SITE_NAME} is a paid consultancy for people abroad who are considering a clinic. We are not tied to any
-          clinic and take no commission, so our only interest is that you ask the right questions.
-        </p>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Link href="/packages" className={primaryCta}>
-            View packages
-          </Link>
-          <a href="#how-it-works" className={secondaryCta}>
-            How it works
-          </a>
+      {/* Hero */}
+      <section aria-labelledby="hero-title" className={`${container} grid items-center gap-12 pb-16 pt-12 sm:pt-20 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pb-24`}>
+        <div className="flex flex-col items-start gap-6">
+          <p className={eyebrow}>Independent patient advisory</p>
+          <h1
+            id="hero-title"
+            className="heading-3 max-w-[680px] text-balance bg-linear-to-r from-blue-900 to-blue-600 bg-clip-text text-transparent sm:heading-2 lg:heading-1"
+          >
+            Independent guidance before you choose a clinic
+          </h1>
+          <p className="max-w-[680px] text-pretty text-lg text-blue-900/75">
+            {SITE_NAME} is a paid consultancy for people abroad who are considering a clinic. We tell you which
+            questions to ask and what to check, so that you can decide for yourself.
+          </p>
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <Link href="/packages" className={`group ${primaryCta}`}>
+              View packages
+              <ArrowRight size={18} weight="bold" className="transition-transform duration-300 ease-brand group-hover:translate-x-0.5" />
+            </Link>
+            <a href="#how-it-works" className={secondaryCta}>
+              How it works
+            </a>
+          </div>
+          <ul className="flex flex-col gap-2 pt-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
+            {PROOF.map((p) => (
+              <li key={p} className="flex items-center gap-2 text-sm font-medium text-blue-900/80">
+                <Check size={16} weight="bold" className="text-gold-600" aria-hidden="true" />
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <HeroVisual />
+      </section>
+
+      {/* Tagline reveal */}
+      <section aria-label="Why we are independent" className="border-y border-blue-900/10 bg-white">
+        <div className={`${container} py-24 sm:py-32`}>
+          <TaglineReveal
+            className="heading-5 mx-auto max-w-[880px] text-balance sm:heading-3 lg:heading-2"
+            lines={[
+              "We are not tied to any clinic and take no commission.",
+              "Our only interest is that you ask the right questions.",
+            ]}
+          />
         </div>
       </section>
 
-      <Section id="how-it-works" title="How it works">
-        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* How it works */}
+      <section aria-labelledby="how-it-works-title" id="how-it-works" className={`${container} scroll-mt-28 py-24`}>
+        <Reveal>
+          <SectionHeading id="how-it-works-title" kicker="How it works" title="Four steps, from sign up to your checklist" />
+        </Reveal>
+        <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((s, i) => (
-            <li
+            <Reveal
+              as="li"
               key={s.title}
-              className="flex flex-col gap-2 rounded-lg border border-zinc-300 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900"
+              delay={i * 80}
+              className="group relative flex flex-col gap-3 rounded-3xl border border-blue-900/10 bg-white p-6 transition-transform duration-500 ease-brand hover:-translate-y-1"
             >
-              <span className="text-sm font-semibold text-blue-800 dark:text-blue-300">Step {i + 1}</span>
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">{s.title}</h3>
-              <p className="text-base text-zinc-700 dark:text-zinc-300">{s.text}</p>
-            </li>
+              <div className="flex items-center justify-between">
+                <span className="caption-3 text-gold-700">Step {i + 1}</span>
+                <span aria-hidden="true" className="text-4xl font-semibold text-blue-900/10">
+                  0{i + 1}
+                </span>
+              </div>
+              <h3 className="text-lg font-semibold text-blue-900">{s.title}</h3>
+              <p className="text-base text-pretty text-blue-900/70">{s.text}</p>
+            </Reveal>
           ))}
         </ol>
-      </Section>
+      </section>
 
-      <Section title="What you get">
-        <ul className="flex max-w-2xl flex-col gap-3">
-          {GET.map((t) => (
-            <li key={t} className="flex gap-3 text-base text-zinc-800 dark:text-zinc-200">
-              <Tick />
-              <span>{t}</span>
-            </li>
-          ))}
-        </ul>
-      </Section>
+      {/* What you get / what we never do */}
+      <section aria-labelledby="promise-title" className={`${container} py-12 sm:py-24`}>
+        <Reveal>
+          <SectionHeading
+            id="promise-title"
+            kicker="Our position"
+            title="What you get, and what we never do"
+            intro="Our income comes only from the consulting fee you pay us."
+          />
+        </Reveal>
+        <div className="mt-12 grid gap-4 lg:grid-cols-2">
+          <Reveal className="flex flex-col gap-6 rounded-3xl border border-blue-900/10 bg-white p-6 sm:p-10">
+            <h3 className="heading-6 text-blue-900">What you get</h3>
+            <ul className="flex flex-col gap-4">
+              {GET.map((t) => (
+                <li key={t} className="flex gap-3 text-base text-blue-900/85">
+                  <span aria-hidden="true" className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-gold-100 text-gold-700">
+                    <Check size={14} weight="bold" />
+                  </span>
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+          <Reveal delay={100} className="relative flex flex-col gap-6 overflow-hidden rounded-3xl bg-blue-900 p-6 text-white sm:p-10">
+            <BrandSymbol className="pointer-events-none absolute -bottom-16 -right-16 size-64 text-white/[0.04]" core="rgb(201 177 131 / 0.4)" />
+            <h3 className="heading-6 relative">What we never do</h3>
+            <ul className="relative flex flex-col gap-4">
+              {NEVER.map((t) => (
+                <li key={t} className="flex gap-3 text-base text-blue-50/90">
+                  <span aria-hidden="true" className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-gold-300">
+                    <X size={14} weight="bold" />
+                  </span>
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+        </div>
+      </section>
 
-      <Section title="What we never do" intro="Our income comes only from the consulting fee you pay us.">
-        <ul className="flex max-w-2xl flex-col gap-3">
-          {NEVER.map((t) => (
-            <li key={t} className="flex gap-3 text-base text-zinc-800 dark:text-zinc-200">
-              <Tick no />
-              <span>{t}</span>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      <Section
-        id="packages"
-        title="Packages"
-        intro="Prices are shown in your suggested currency. The service starts immediately after payment and payments are non-refundable."
-      >
-        <Suspense fallback={<p className="text-base text-zinc-700 dark:text-zinc-300">Loading packages...</p>}>
-          <PackageTeaser />
-        </Suspense>
-        <p>
-          <Link href="/packages" className={linkClass}>
+      {/* Packages */}
+      <section aria-labelledby="packages-title" id="packages" className={`${container} scroll-mt-28 py-12 sm:py-24`}>
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <Reveal>
+            <SectionHeading
+              id="packages-title"
+              kicker="Packages"
+              title="Packages and prices"
+              intro="Prices are shown in your suggested currency. The service starts immediately after payment and payments are non-refundable."
+            />
+          </Reveal>
+          <Link href="/packages" className={`group shrink-0 self-start md:self-auto ${secondaryCta}`}>
             See all packages and choose a currency
           </Link>
-        </p>
-      </Section>
+        </div>
+        <div className="mt-12">
+          <Suspense fallback={<PackageTeaserSkeleton />}>
+            <PackageTeaser />
+          </Suspense>
+        </div>
+      </section>
 
-      <Section title="Questions">
-        <p className="max-w-2xl text-base text-zinc-700 dark:text-zinc-300">
-          What exactly we do, whether we are paid by clinics, how payment works and what happens to your data.
-        </p>
-        <p>
-          <Link href="/faq" className={linkClass}>
+      {/* FAQ */}
+      <section aria-labelledby="faq-title" className={`${container} grid gap-12 py-12 sm:py-24 lg:grid-cols-[1fr_1.5fr]`}>
+        <Reveal className="flex flex-col items-start gap-6">
+          <SectionHeading
+            id="faq-title"
+            kicker="Questions"
+            title="Before you decide"
+            intro="What exactly we do, whether we are paid by clinics, how payment works and what happens to your data."
+          />
+          <Link href="/faq" className={secondaryCta}>
             Read the FAQ
           </Link>
-        </p>
-      </Section>
+        </Reveal>
+        <div className="flex flex-col gap-3">
+          {HOME_FAQ.map((item) => (
+            <details
+              key={item.id}
+              className="group rounded-3xl border border-blue-900/10 bg-white transition-colors duration-300 ease-brand open:border-blue-900/20"
+            >
+              <summary className={`flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-3xl px-6 py-4 text-base font-semibold text-blue-900 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+                <span className="text-balance">{item.question}</span>
+                <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-900/5 text-blue-900">
+                  <Plus size={16} weight="bold" className="group-open:hidden" />
+                  <Minus size={16} weight="bold" className="hidden group-open:block" />
+                </span>
+              </summary>
+              <p className="text-pretty px-6 pb-6 text-base text-blue-900/75">{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
 
-      <section
-        aria-labelledby="final-title"
-        className="mx-auto flex w-full max-w-5xl flex-col items-start gap-4 px-4 py-12"
-      >
-        <h2 id="final-title" className="max-w-2xl text-balance text-2xl font-semibold text-zinc-900 sm:text-3xl dark:text-zinc-50">
-          Ready to prepare before you choose a clinic?
-        </h2>
-        <Link href="/packages" className={primaryCta}>
-          View packages
-        </Link>
+      {/* Final call to action */}
+      <section aria-labelledby="final-title" className={`${container} pt-12`}>
+        <Reveal className="relative overflow-hidden rounded-[2rem] bg-blue-900 px-6 py-16 text-center sm:px-12 sm:py-24">
+          <BrandSymbol className="pointer-events-none absolute -left-20 -top-20 size-80 text-white/[0.04]" core="rgb(201 177 131 / 0.4)" />
+          <BrandSymbol className="pointer-events-none absolute -bottom-24 -right-12 size-72 text-white/[0.04]" core="rgb(201 177 131 / 0.4)" />
+          <div className="relative mx-auto flex max-w-2xl flex-col items-center gap-6">
+            <h2 id="final-title" className="heading-4 text-balance text-white sm:heading-2">
+              Ready to prepare before you choose a clinic?
+            </h2>
+            <p className="text-pretty text-lg text-blue-100/80">
+              We message you on WhatsApp within 24 hours of payment, on any day.
+            </p>
+            <Link href="/packages" className={`group ${goldCta}`}>
+              View packages
+              <ArrowRight size={18} weight="bold" className="transition-transform duration-300 ease-brand group-hover:translate-x-0.5" />
+            </Link>
+          </div>
+        </Reveal>
       </section>
     </main>
   );

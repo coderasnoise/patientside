@@ -13,7 +13,7 @@ function InlineNodes({ nodes }: { nodes: Inline[] }): ReactNode {
           href={n.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium text-blue-800 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+          className="font-semibold text-blue-900 underline decoration-gold-400 decoration-2 underline-offset-4 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2"
         >
           {n.text}
         </a>
@@ -27,7 +27,7 @@ function BlockNode({ block }: { block: Block }) {
   switch (block.type) {
     case "heading":
       return block.level === 2 ? (
-        <h2 className="mt-2 text-xl font-semibold text-zinc-900 dark:text-zinc-50">
+        <h2 className="mt-4 text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
           <InlineNodes nodes={block.children} />
         </h2>
       ) : (
@@ -37,7 +37,7 @@ function BlockNode({ block }: { block: Block }) {
       );
     case "list":
       return (
-        <ul className="list-disc space-y-1 pl-6">
+        <ul className="list-disc space-y-2 pl-6 marker:text-gold-500">
           {block.items.map((item, i) => (
             <li key={i}>
               <InlineNodes nodes={item} />
@@ -57,7 +57,7 @@ function BlockNode({ block }: { block: Block }) {
 export function RichText({ body }: { body: string }) {
   const blocks = parseContent(body);
   return (
-    <div className="flex flex-col gap-4 break-words text-base leading-relaxed text-zinc-800 dark:text-zinc-200">
+    <div className="flex flex-col gap-4 break-words text-base leading-relaxed text-zinc-700 dark:text-zinc-200">
       {blocks.map((b, i) => (
         <BlockNode key={i} block={b} />
       ))}

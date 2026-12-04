@@ -30,8 +30,8 @@ async function PageContent({ params }: { params: Params }) {
   const page = await getPublishedPage(slug);
   if (!page) notFound();
   return (
-    <article className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">{page.title}</h1>
+    <article className="flex flex-col gap-8 rounded-3xl border border-blue-900/10 bg-white p-6 sm:p-12">
+      <h1 className="heading-4 text-balance text-blue-900 sm:heading-3">{page.title}</h1>
       <RichText body={page.body} />
     </article>
   );
@@ -39,11 +39,11 @@ async function PageContent({ params }: { params: Params }) {
 
 export default function PublicPage({ params }: { params: Params }) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-12">
-      <Suspense fallback={<p className="text-base text-zinc-800 dark:text-zinc-200">Loading...</p>}>
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pb-12 pt-12 sm:px-6 sm:pt-20">
+      <Suspense fallback={<div aria-busy="true" aria-label="Loading" className="h-96 rounded-3xl border border-blue-900/10 bg-white motion-safe:animate-pulse" />}>
         <PageContent params={params} />
       </Suspense>
-      <p className="text-sm text-zinc-800 dark:text-zinc-200">
+      <p className="text-sm text-blue-900/80">
         <Link href="/" className={linkClass}>
           Back to home
         </Link>
