@@ -18,6 +18,7 @@
 | `CRON_SECRET` | server only | protects `/api/cron/*` (`openssl rand -hex 32`). When set on the Vercel project, Vercel sends `Authorization: Bearer <CRON_SECRET>` with every cron request automatically. Unset = the cron route answers 503 |
 | `RETENTION_APPLY` | server only | `true` (exactly) makes the daily retention job DELETE personal data (stale leads, ended patients) and the auth users of anonymized contacts. Anything else or unset = DRY RUN (only counts, nothing changes). **Keep it off** until the business has confirmed the retention rules with its legal adviser (see `docs/after-company-setup.md`) |
 | `REQUIRE_STAFF_MFA` | server only | `true` (exactly, lowercase) makes the panel require a second factor (TOTP, aal2) for every staff member; staff without one are sent to `/panel/guvenlik` to enrol. Anything else or unset = off (members who already enrolled are still asked for a code). **Set it only after everyone enrolled** (rollout in `docs/auth.md`) |
+| `ANTHROPIC_API_KEY` | server only | Claude API key for the lawyer summary draft (`/panel/hastalar/<id>/avukat-ozeti`, task 3.13). Optional: when empty the page says the AI draft is not set up and the rest of the panel works. Never give it a `NEXT_PUBLIC_` prefix. Read only in `src/lib/lawyer-summary/generate.ts` (imports `server-only`). The model is fixed in code (`SUMMARY_MODEL`) |
 | `WHATSAPP_PROVIDER` | server only | `console` (default, development only) or a real provider once added |
 
 ## Where the values come from

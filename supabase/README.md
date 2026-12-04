@@ -117,3 +117,16 @@ Tests: `supabase/tests/extend-period.test.ts`.
 - Expired periods: `20260101001600_complete_expired_periods.sql` adds `complete_expired_periods()` (`SECURITY DEFINER`, `search_path = ''`, `service_role` only, idempotent, one transaction): active periods with `ends_at < now()` become `completed`, then `patient` contacts that have at least one period and NO active period left become `completed` (leads, anonymized contacts and contacts with an active period, including a future-starting newer one, are untouched). Returns `{periods_completed, contacts_completed}`. The daily cron runs it BEFORE retention, so retention's "no active period" rule sees expired patients. The same migration re-creates `settle_payment_success` identical to 3.11 except that a returning patient flips `completed` -> `patient` (was only `lead` -> `patient`; only when the contact has an EARLIER period of its own, and never for anonymized contacts). Tests: `supabase/tests/complete-periods.test.ts`.
 - Cron: the daily job calls it with `p_apply = (RETENTION_APPLY === 'true')`; the response carries counts only. Patient-requested deletion: `/account/delete`.
 Tests: `supabase/tests/retention.test.ts`.
+
+## Lawyer summaries (task 3.13)
+`20260101001700_lawyer_summaries.sql` adds `lawyer_summaries`: one row per summary of a service period, holding
+the AI draft (`ai_draft`, never changed) and the staff-edited text (`body`). The pasted chat transcript is not stored.
+- Staff only (RLS); patients and anon get nothing. Staff may insert (`service_period_id`, `ai_draft`, `body`, `model`)
+  and update only `body` and `status`; admins delete.
+- Trigger `lawyer_summaries_guard`: a new row is always an unapproved, unsent draft; approving stamps `approved_by` /
+  `approved_at` from `auth.uid()`; **any change to `body` resets the status to `draft`**, so an approved text is always
+  the exact text that was approved. A sent summary cannot be changed.
+- `sent_at` / `sent_to` (the future "send to lawyer" e-mail) can only be written by `service_role`, and a check
+  constraint allows them only on an approved summary.
+- When `anonymize_contact` anonymizes a contact (task 4.10), trigger `contacts_anonymize_lawyer_summaries` deletes the
+  summaries of that contact's periods. They also go with their service period (`on delete cascade`).

@@ -108,3 +108,11 @@ export function isStaffMfaRequired(
 ): boolean {
   return source.REQUIRE_STAFF_MFA === "true";
 }
+
+// Server only. Anthropic API key for the lawyer summary draft (task 3.13). Optional: when missing the panel says
+// the AI draft is not set up, and nothing else breaks. Never give it a NEXT_PUBLIC_ prefix.
+export function getAnthropicApiKey(
+  source: EnvSource = { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY },
+): string | undefined {
+  return source.ANTHROPIC_API_KEY?.trim() || undefined;
+}
