@@ -41,7 +41,7 @@ export default function ExportPage() {
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeading>Ödeme listesini dışa aktar</PageHeading>
       <NumbersTabs current="disa-aktar" />
-      <div role="note" className="rounded-md border border-amber-700 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-100">
+      <div role="note" className="rounded-md border border-amber-700 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-400 dark:bg-amber-400/10 dark:text-amber-100">
         Dosyada hastaların kişisel verileri (ad, e-posta, telefon) bulunur. Dosyayı yalnızca gerekli kişilerle paylaşın,
         güvenli bir yerde saklayın ve işiniz bitince silin.
       </div>

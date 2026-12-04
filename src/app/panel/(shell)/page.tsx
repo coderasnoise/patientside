@@ -27,7 +27,7 @@ async function Home() {
       {staff.role === "admin" && overdue > 0 ? (
         <div
           role="status"
-          className="rounded-lg border-2 border-red-700 bg-red-50 p-4 text-base font-semibold text-red-900 dark:border-red-400 dark:bg-red-950 dark:text-red-100"
+          className="rounded-lg border-2 border-red-700 bg-red-50 p-4 text-base font-semibold text-red-900 dark:border-red-400 dark:bg-red-400/10 dark:text-red-100"
         >
           {overdue} hastanın 24 saatlik süresi doldu
         </div>
@@ -59,7 +59,7 @@ async function Home() {
                 </p>
                 <Link
                   href={`/panel/hastalar/${q.contactId}`}
-                  className={`inline-flex min-h-11 items-center self-start text-base text-blue-800 underline dark:text-blue-300 ${panelFocusRing}`}
+                  className={`inline-flex min-h-11 items-center self-start text-base text-blue-800 underline dark:text-gold-300 ${panelFocusRing}`}
                 >
                   Hasta kartını aç
                   <span className="sr-only">: {q.fullName || "İsimsiz"}</span>

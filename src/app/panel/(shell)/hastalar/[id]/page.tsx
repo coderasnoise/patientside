@@ -169,7 +169,7 @@ function Lawyers({
             <Field label="Maliyet (TL)">{formatTry(l.costMinor)}</Field>
           </dl>
           <details>
-            <summary className={`inline-flex min-h-11 cursor-pointer items-center text-base text-blue-800 underline dark:text-blue-300 ${panelFocusRing}`}>
+            <summary className={`inline-flex min-h-11 cursor-pointer items-center text-base text-blue-800 underline dark:text-gold-300 ${panelFocusRing}`}>
               Düzenle
             </summary>
             <div className="pt-2">
@@ -191,7 +191,7 @@ function Lawyers({
         </div>
       ))}
       <details>
-        <summary className={`inline-flex min-h-11 cursor-pointer items-center text-base text-blue-800 underline dark:text-blue-300 ${panelFocusRing}`}>
+        <summary className={`inline-flex min-h-11 cursor-pointer items-center text-base text-blue-800 underline dark:text-gold-300 ${panelFocusRing}`}>
           Avukat ekle
         </summary>
         <div className="pt-2">
@@ -320,7 +320,7 @@ export default function PatientCardPage({ params }: { params: Promise<{ id: stri
     <div className="flex flex-col gap-4">
       <Link
         href="/panel/hastalar"
-        className={`inline-flex min-h-11 items-center self-start text-base text-blue-800 underline dark:text-blue-300 ${panelFocusRing}`}
+        className={`inline-flex min-h-11 items-center self-start text-base text-blue-800 underline dark:text-gold-300 ${panelFocusRing}`}
       >
         Hasta listesine dön
       </Link>

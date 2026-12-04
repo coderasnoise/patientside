@@ -40,10 +40,10 @@ function Filters({ params }: { params: PatientListParams }) {
             key={f.label}
             href={buildListHref({ q: params.q, status: f.value })}
             aria-current={current ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-md border px-4 text-base ${panelFocusRing} ${
+            className={`inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold transition-colors duration-300 ease-brand ${panelFocusRing} ${
               current
                 ? "border-blue-700 bg-blue-700 text-white dark:border-gold-400 dark:bg-gold-400 dark:text-blue-950"
-                : "border-zinc-500 text-zinc-900 hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-800"
+                : "border-zinc-400 text-zinc-800 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-white"
             }`}
           >
             {f.label}
@@ -103,24 +103,24 @@ function StatusBadge({ row, extras }: { row: PatientRow; extras: Extras }) {
 
 function Table({ rows, extras }: { rows: PatientRow[]; extras: Extras }) {
   return (
-    <div className="hidden md:block">
+    <div className="hidden overflow-hidden rounded-2xl border border-zinc-200 bg-white md:block dark:border-zinc-800 dark:bg-zinc-900">
       <table className="w-full table-fixed border-collapse text-left text-sm">
         <caption className="sr-only">Hasta listesi</caption>
         <thead>
-          <tr className="border-b border-zinc-400 text-zinc-900 dark:border-zinc-600 dark:text-zinc-100">
-            <th scope="col" className="w-[16%] py-2 pr-3 font-semibold">Ad soyad</th>
-            <th scope="col" className="w-[13%] py-2 pr-3 font-semibold">Telefon</th>
-            <th scope="col" className="w-[17%] py-2 pr-3 font-semibold">E-posta</th>
-            <th scope="col" className="w-[8%] py-2 pr-3 font-semibold">Ülke</th>
-            <th scope="col" className="w-[14%] py-2 pr-3 font-semibold">Durum</th>
-            <th scope="col" className="w-[13%] py-2 pr-3 font-semibold">Danışman</th>
-            <th scope="col" className="w-[10%] py-2 pr-3 font-semibold">Erişim bitişi</th>
-            <th scope="col" className="w-[8%] py-2 font-semibold"><span className="sr-only">Kart</span></th>
+          <tr className="border-b border-zinc-200 text-xs uppercase tracking-wider text-zinc-600 dark:border-zinc-800 dark:text-zinc-400 [&>th:first-child]:pl-5">
+            <th scope="col" className="w-[16%] py-3 pr-3 font-semibold">Ad soyad</th>
+            <th scope="col" className="w-[13%] py-3 pr-3 font-semibold">Telefon</th>
+            <th scope="col" className="w-[17%] py-3 pr-3 font-semibold">E-posta</th>
+            <th scope="col" className="w-[8%] py-3 pr-3 font-semibold">Ülke</th>
+            <th scope="col" className="w-[14%] py-3 pr-3 font-semibold">Durum</th>
+            <th scope="col" className="w-[13%] py-3 pr-3 font-semibold">Danışman</th>
+            <th scope="col" className="w-[10%] py-3 pr-3 font-semibold">Erişim bitişi</th>
+            <th scope="col" className="w-[8%] py-3 font-semibold"><span className="sr-only">Kart</span></th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id} className="border-b border-zinc-300 align-top text-zinc-900 dark:border-zinc-700 dark:text-zinc-100">
+            <tr key={r.id} className="border-b border-zinc-200 align-middle text-zinc-900 transition-colors duration-300 ease-brand last:border-0 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-800/50 [&>td:first-child]:pl-5">
               <td className="break-words py-3 pr-3 font-medium">{r.fullName || "İsimsiz"}</td>
               <td className="break-all py-3 pr-3">{r.phone ?? dash}</td>
               <td className="break-all py-3 pr-3">{r.email ?? dash}</td>
@@ -131,7 +131,7 @@ function Table({ rows, extras }: { rows: PatientRow[]; extras: Extras }) {
               <td className="py-3">
                 <Link
                   href={`/panel/hastalar/${r.id}`}
-                  className={`inline-flex min-h-11 items-center rounded-md text-blue-800 underline dark:text-blue-300 ${panelFocusRing}`}
+                  className={`inline-flex min-h-11 items-center rounded-md text-blue-800 underline dark:text-gold-300 ${panelFocusRing}`}
                   aria-label={`${r.fullName || "İsimsiz"} kartını aç`}
                 >
                   Kart
@@ -170,7 +170,7 @@ function Cards({ rows, extras }: { rows: PatientRow[]; extras: Extras }) {
           </dl>
           <Link
             href={`/panel/hastalar/${r.id}`}
-            className={`inline-flex min-h-11 items-center self-start text-base text-blue-800 underline dark:text-blue-300 ${panelFocusRing}`}
+            className={`inline-flex min-h-11 items-center self-start text-base text-blue-800 underline dark:text-gold-300 ${panelFocusRing}`}
           >
             Kartı aç
           </Link>
@@ -182,9 +182,9 @@ function Cards({ rows, extras }: { rows: PatientRow[]; extras: Extras }) {
 
 function Pagination({ params, total }: { params: PatientListParams; total: number }) {
   const pages = pageCount(total);
-  const linkClass = `inline-flex min-h-11 items-center rounded-md border border-zinc-500 px-4 text-base text-zinc-900 hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-800 ${panelFocusRing}`;
+  const linkClass = `inline-flex min-h-11 items-center rounded-full border border-zinc-400 px-5 text-sm font-semibold text-zinc-900 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-100 dark:hover:bg-zinc-800 ${panelFocusRing}`;
   const disabledClass =
-    "inline-flex min-h-11 items-center rounded-md border border-zinc-300 px-4 text-base text-zinc-500 dark:border-zinc-700 dark:text-zinc-400";
+    "inline-flex min-h-11 items-center rounded-full border border-zinc-300 px-5 text-sm font-semibold text-zinc-500 dark:border-zinc-800 dark:text-zinc-500";
   return (
     <nav aria-label="Sayfalar" className="flex flex-wrap items-center justify-between gap-3">
       {params.page > 1 ? (

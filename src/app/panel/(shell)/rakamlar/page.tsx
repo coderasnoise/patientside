@@ -71,7 +71,7 @@ function MonthPicker({ selected, nowMs }: { selected: string; nowMs: number }) {
 function Revenue({ n }: { n: MonthNumbers }) {
   const missing = n.missingRateCurrencies;
   return (
-    <section aria-labelledby="revenue-h" className="flex flex-col gap-4">
+    <section aria-labelledby="revenue-h" className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
       <h2 id="revenue-h" className={h2}>Ciro ve masraf (tahmini)</h2>
       {missing.length > 0 ? (
         <PanelMessage kind="error">
@@ -138,7 +138,7 @@ function Revenue({ n }: { n: MonthNumbers }) {
 
 function Packages({ n }: { n: MonthNumbers }) {
   return (
-    <section aria-labelledby="pkg-h" className="flex flex-col gap-3">
+    <section aria-labelledby="pkg-h" className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
       <h2 id="pkg-h" className={h2}>Paket başına dağılım</h2>
       <div className="overflow-x-auto">
         <table className="w-full min-w-md border-collapse text-left text-sm">
@@ -173,7 +173,7 @@ function Packages({ n }: { n: MonthNumbers }) {
 
 function People({ n }: { n: MonthNumbers }) {
   return (
-    <section aria-labelledby="people-h" className="flex flex-col gap-3">
+    <section aria-labelledby="people-h" className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
       <h2 id="people-h" className={h2}>Hastalar ve ödemeler</h2>
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Tile label="Yeni hasta" value={n.newPatients} note="İlk hizmet dönemi bu ay başlayanlar" />

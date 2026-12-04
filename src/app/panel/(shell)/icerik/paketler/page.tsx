@@ -45,7 +45,7 @@ async function PackageRows() {
           <Link
             href={`/panel/icerik/paketler/${p.id}`}
             aria-label={`${p.name} paketini düzenle`}
-            className="self-start text-sm font-medium text-blue-800 underline underline-offset-2 dark:text-blue-300"
+            className="self-start text-sm font-medium text-blue-800 underline underline-offset-2 dark:text-gold-300"
           >
             Düzenle
           </Link>

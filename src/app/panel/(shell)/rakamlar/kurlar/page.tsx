@@ -28,7 +28,7 @@ async function Content() {
   }
   return (
     <>
-      <section aria-labelledby="manual-heading" className="flex flex-col gap-3">
+      <section aria-labelledby="manual-heading" className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
         <h2 id="manual-heading" className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Kuru elle gir</h2>
         <p className={`text-sm ${muted}`}>
           Kurlar her gün TCMB&apos;den otomatik alınır (GBP ve EUR, döviz alış kuru). Eksik bir günü ya da hatalı bir kuru buradan
@@ -36,7 +36,7 @@ async function Content() {
         </p>
         <FxRateForm today={istanbulDateOf(now)} />
       </section>
-      <section aria-labelledby="recent-heading" className="flex flex-col gap-3">
+      <section aria-labelledby="recent-heading" className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
         <h2 id="recent-heading" className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">Son 14 günün kurları</h2>
         {rates === null ? (
           <PanelMessage kind="error">Kurlar yüklenemedi. Biraz sonra tekrar deneyin.</PanelMessage>
