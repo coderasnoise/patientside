@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!isValidSlug(slug)) return MISSING;
   try {
     const page = await getPublishedPage(slug);
-    return page ? { title: pageTitle(page.title) } : MISSING;
+    return page ? { title: pageTitle(page.title), alternates: { canonical: `/p/${page.slug}` } } : MISSING;
   } catch {
     return { title: SITE_NAME, robots: { index: false, follow: false } };
   }

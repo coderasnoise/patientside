@@ -4,13 +4,17 @@ import { Minus, Plus } from "@phosphor-icons/react/ssr";
 import { PageIntro } from "@/components/site/page-intro";
 import { primaryCta } from "@/components/site/ui";
 import { buildFaqJsonLd, FAQ_ITEMS, serializeJsonLd } from "@/lib/site/faq";
+import { pageOpenGraph } from "@/lib/seo/metadata";
 import { pageTitle } from "@/lib/site/config";
+
+const DESCRIPTION =
+  "Answers about what we do, why we are independent of any clinic, how payment works and what happens to your data.";
 
 export const metadata: Metadata = {
   title: pageTitle("FAQ"),
-  description:
-    "Answers about what we do, why we are independent of any clinic, how payment works and what happens to your data.",
+  description: DESCRIPTION,
   alternates: { canonical: "/faq" },
+  openGraph: pageOpenGraph({ title: pageTitle("FAQ"), description: DESCRIPTION, path: "/faq" }),
 };
 
 export default function FaqPage() {

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Manrope } from "next/font/google";
 import { CookieBanner } from "@/components/consent/cookie-consent";
+import { siteOrigin } from "@/lib/seo/url";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site/config";
 import "./globals.css";
 
@@ -15,10 +16,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Site-wide defaults. metadataBase turns the relative canonical and Open Graph URLs of every page into
+// absolute ones. Pages override title, description, canonical and Open Graph as needed.
 export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin()),
   title: SITE_NAME,
   description: SITE_DESCRIPTION,
-  openGraph: { siteName: SITE_NAME, type: "website" },
+  applicationName: SITE_NAME,
+  openGraph: { siteName: SITE_NAME, type: "website", locale: "en_GB" },
+  twitter: { card: "summary_large_image" },
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 export const viewport: Viewport = {

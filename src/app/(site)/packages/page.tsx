@@ -9,13 +9,17 @@ import { PackageTeaserSkeleton } from "@/components/site/package-teaser";
 import { countryFromHeaders, resolveCurrency } from "@/lib/currency/suggest";
 import { getPublicPackages } from "@/lib/packages/queries";
 import type { PackageInfo } from "@/lib/packages/mapping";
+import { pageOpenGraph } from "@/lib/seo/metadata";
 import { pageTitle } from "@/lib/site/config";
+
+const DESCRIPTION =
+  "Choose an independent consultancy package. Prices in GBP, EUR or TRY, paid by card via iyzico. The service starts immediately after payment and payments are non-refundable.";
 
 export const metadata: Metadata = {
   title: pageTitle("Packages"),
-  description:
-    "Choose an independent consultancy package. Prices in GBP, EUR or TRY, paid by card via iyzico. The service starts immediately after payment and payments are non-refundable.",
+  description: DESCRIPTION,
   alternates: { canonical: "/packages" },
+  openGraph: pageOpenGraph({ title: pageTitle("Packages"), description: DESCRIPTION, path: "/packages" }),
 };
 
 type SearchParams = Promise<{ currency?: string | string[] }>;
