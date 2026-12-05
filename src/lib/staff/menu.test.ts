@@ -6,6 +6,7 @@ describe("buildMenuItems", () => {
     expect(buildMenuItems("admin")).toEqual([
       { href: "/panel", label: "Genel Bakış" },
       { href: "/panel/hastalar", label: "Hastalar" },
+      { href: "/panel/whatsapp", label: "WhatsApp" },
       { href: "/panel/rehber", label: "Rehber" },
       { href: "/panel/rakamlar", label: "Rakamlar" },
       { href: "/panel/ekip", label: "Ekip" },
@@ -21,7 +22,7 @@ describe("buildMenuItems", () => {
   });
   it("employees do not see the numbers, team or content pages", () => {
     const items = buildMenuItems("employee");
-    expect(items.map((i) => i.href)).toEqual(["/panel", "/panel/hastalar", "/panel/rehber", "/panel/guvenlik"]);
+    expect(items.map((i) => i.href)).toEqual(["/panel", "/panel/hastalar", "/panel/whatsapp", "/panel/rehber", "/panel/guvenlik"]);
     expect(items.some((i) => i.href.startsWith("/panel/icerik"))).toBe(false);
     expect(items.some((i) => i.href.startsWith("/panel/rakamlar"))).toBe(false);
   });

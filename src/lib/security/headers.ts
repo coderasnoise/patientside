@@ -23,6 +23,8 @@ export function supabaseOrigin(url: string | undefined): string | null {
 export function buildCspReportOnly(options: { supabaseUrl?: string; dev?: boolean }): string {
   const supabase = supabaseOrigin(options.supabaseUrl);
   const extra = supabase ? ` ${supabase}` : "";
+  // Realtime (panel WhatsApp inbox) talks to the same host over a WebSocket.
+  const realtime = supabase ? ` ${supabase.replace(/^http/, "ws")}` : "";
   // Next.js emits inline bootstrap scripts and inline styles; without a per-request nonce that needs 'unsafe-inline'
   // (docs: "Without Nonces"). 'unsafe-eval' only in development (React debugging).
   const directives = [
@@ -31,8 +33,10 @@ export function buildCspReportOnly(options: { supabaseUrl?: string; dev?: boolea
     "style-src 'self' 'unsafe-inline'",
     // data: for the 2FA QR code (SVG data URI from Supabase), blob: for Next.
     `img-src 'self' data: blob:${extra}`,
+    // WhatsApp voice notes and videos play from short signed Supabase Storage URLs.
+    `media-src 'self' blob:${extra}`,
     "font-src 'self'",
-    `connect-src 'self'${extra}`,
+    `connect-src 'self'${extra}${realtime}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

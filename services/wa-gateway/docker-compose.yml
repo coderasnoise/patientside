@@ -1,0 +1,9 @@
+services:
+  wa-gateway:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    # No ports: the gateway only connects out (WhatsApp and Supabase); nothing connects in.
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }

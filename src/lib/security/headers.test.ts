@@ -38,7 +38,8 @@ describe("buildCspReportOnly", () => {
   it("allows self, the Supabase origin and nothing else", () => {
     const csp = buildCspReportOnly({ supabaseUrl: "https://abc.supabase.co/x" });
     expect(csp).toContain("default-src 'self'");
-    expect(csp).toContain("connect-src 'self' https://abc.supabase.co");
+    expect(csp).toContain("connect-src 'self' https://abc.supabase.co wss://abc.supabase.co");
+    expect(csp).toContain("media-src 'self' blob: https://abc.supabase.co");
     expect(csp).toContain("img-src 'self' data: blob: https://abc.supabase.co");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");

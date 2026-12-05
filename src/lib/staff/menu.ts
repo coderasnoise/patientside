@@ -7,6 +7,7 @@ export function buildMenuItems(role: StaffRole): MenuItem[] {
   const items: MenuItem[] = [
     { href: "/panel", label: "Genel Bakış" },
     { href: "/panel/hastalar", label: "Hastalar" },
+    { href: "/panel/whatsapp", label: "WhatsApp" },
     { href: "/panel/rehber", label: "Rehber" },
   ];
   if (role === "admin") {

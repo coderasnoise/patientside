@@ -125,3 +125,11 @@ address is a 404 for them), active admins read drafts too and are the only ones 
 Inactive staff see nothing. Search runs in the app over the rows RLS returns (`src/lib/handbook/search.ts`), so the
 migration adds no function. Optional starter drafts: `supabase/seed/handbook_starter.sql` (unpublished, never
 overwrites an existing article). Tests: `supabase/tests/handbook.test.ts`.
+
+## WhatsApp inbox
+`20260101002100_whatsapp.sql` adds `wa_numbers`, `wa_sessions`, `wa_chats`, `wa_messages` and `wa_audit` (see `docs/whatsapp.md`).
+The gateway (service_role) is the only writer of messages and number state. The panel reads with RLS through
+`can_see_wa_chat()` (admins: all; employees: own number, the general number, own patients) and writes only through
+`wa_enqueue_message`, `wa_mark_chat_read` and the admin functions `wa_create_number`, `wa_set_desired_state`, `wa_number_qr`.
+`wa_sessions` and the QR / lease columns of `wa_numbers` are never readable by `authenticated`. Realtime publication and
+the private `wa-media` bucket are added only when they exist (Supabase), so the migration also runs in the test database.

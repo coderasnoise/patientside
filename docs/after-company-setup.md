@@ -5,6 +5,7 @@ Things that were deliberately postponed because they need the company, a live iy
 - [ ] iyzico: enter the webhook URL in the merchant panel (Settings > Merchant Settings > Merchant Notifications): `<site url>/api/payments/iyzico/webhook`. Separate setting for sandbox and live.
 - [ ] iyzico: ask iyzico to enable the `X-IYZ-SIGNATURE-V3` signature format on the account (sandbox and live), then confirm in the logs that a real webhook returns 200.
 - [ ] Create the business WhatsApp number and set `NEXT_PUBLIC_WHATSAPP_NUMBER` (digits only, no `+`) on Vercel; until then the thank-you page shows a fallback line instead of the WhatsApp button.
+- [ ] WhatsApp inbox: rent the VPS (Germany), set up `services/wa-gateway` and link the first number (see `docs/whatsapp.md`). Phone verification codes do NOT go through this gateway: pick an official provider (Cloud API template or SMS) for `WHATSAPP_PROVIDER`.
 - [ ] iyzico: confirm GBP and EUR are enabled on the live merchant account.
 - [ ] iyzico: confirm how foreign buyers' identity and address fields must be filled (see `docs/payments.md`, placeholders).
 - [ ] Add a reconciliation job for payments stuck in `pending` (iyzico retries webhooks only a few times; the callback page is the main path until then).

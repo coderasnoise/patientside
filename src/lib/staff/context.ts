@@ -139,6 +139,14 @@ export async function getAdminAccess(): Promise<StaffAccess | "mfa_required"> {
   return (await mfaStep()) === "ok" ? "ok" : "mfa_required";
 }
 
+// The same for any active staff member (admin or employee).
+export async function getStaffAccess(): Promise<StaffAccess | "mfa_required"> {
+  const { hasSession, staff } = await load();
+  const decision = decideStaffAccess(hasSession, staff, { adminOnly: false });
+  if (decision !== "ok") return decision;
+  return (await mfaStep()) === "ok" ? "ok" : "mfa_required";
+}
+
 // Used right after sign-in to pick the landing page.
 export async function isActiveStaffUser(
   supabase: Awaited<ReturnType<typeof createClient>>,
