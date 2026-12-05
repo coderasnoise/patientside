@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The WhatsApp gateway has its own package, tsconfig and tests.
+    "services/*/dist/**",
   ]),
 ]);
 
