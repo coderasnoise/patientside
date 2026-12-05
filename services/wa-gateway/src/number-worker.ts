@@ -7,6 +7,8 @@ import type { IncomingMessage, NumberState, Transport } from "./transport.js";
 
 const LEASE_SECONDS = 60;
 const HEARTBEAT_MS = 20_000;
+// Stop before the lease can lapse: another gateway may take the number once lease_until has passed.
+const LEASE_SAFETY_MS = 10_000;
 const SEND_GAP_MS = 1_200;
 // A state after which this worker is done until an admin acts in the panel (supervisor drops the worker).
 const FINAL_STATES: NumberState[] = ["logged_out", "banned"];
@@ -20,6 +22,7 @@ export class NumberWorker {
   private connected = false;
   private draining = false;
   private drainAgain = false;
+  private leaseHeldUntil = 0;
   done = false;
 
   constructor(
@@ -81,9 +84,10 @@ export class NumberWorker {
     });
     if (error) {
       this.log.error({ err: error.message }, "lease check failed");
-      // Keep running through a short database outage; the lease simply expires if it lasts.
-      return this.connected;
+      // Ride out a short database outage, but only while the lease we last confirmed is still valid.
+      return Date.now() < this.leaseHeldUntil - LEASE_SAFETY_MS;
     }
+    if (data === true) this.leaseHeldUntil = Date.now() + LEASE_SECONDS * 1000;
     return data === true;
   }
 
