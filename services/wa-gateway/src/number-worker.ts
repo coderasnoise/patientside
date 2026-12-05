@@ -3,7 +3,17 @@ import type { Logger } from "pino";
 import { BaileysTransport } from "./baileys-transport.js";
 import type { Config } from "./config.js";
 import { MAX_MEDIA_BYTES, mediaPath } from "./media.js";
-import type { IncomingMessage, NumberState, Transport } from "./transport.js";
+import type { IncomingMessage, NumberState, Transport, TransportEvents } from "./transport.js";
+
+export type TransportFactory = (
+  db: SupabaseClient,
+  numberId: string,
+  sessionKey: Buffer,
+  log: Logger,
+  events: TransportEvents,
+) => Transport;
+
+const baileys: TransportFactory = (db, numberId, key, log, events) => new BaileysTransport(db, numberId, key, log, events);
 
 const LEASE_SECONDS = 60;
 const HEARTBEAT_MS = 20_000;
@@ -31,6 +41,7 @@ export class NumberWorker {
     readonly numberId: string,
     private readonly log: Logger,
     private readonly onDone: (numberId: string) => void,
+    private readonly makeTransport: TransportFactory = baileys,
   ) {}
 
   /** false when another gateway holds this number. */
@@ -39,14 +50,20 @@ export class NumberWorker {
       this.log.warn("number is held by another gateway; not starting");
       return false;
     }
-    this.transport = new BaileysTransport(this.db, this.numberId, this.cfg.sessionKey, this.log, {
+    this.transport = this.makeTransport(this.db, this.numberId, this.cfg.sessionKey, this.log, {
       onQr: (qr) => void this.update({ qr_code: qr, qr_updated_at: new Date().toISOString(), status: "qr_pending" }),
       onState: (state, info) => void this.handleState(state, info),
       onMessage: (msg) => this.ingest(msg),
       onReceipt: (r) => void this.rpc("wa_update_status", { p_number_id: this.numberId, p_wa_message_id: r.waMessageId, p_status: r.status }),
     });
     this.heartbeat = setInterval(() => void this.tick(), HEARTBEAT_MS);
-    await this.transport.start();
+    try {
+      await this.transport.start();
+    } catch (err) {
+      // Never leave a heartbeat renewing the lease of a number nobody runs: release it for other gateways.
+      await this.stop();
+      throw err;
+    }
     return true;
   }
 
