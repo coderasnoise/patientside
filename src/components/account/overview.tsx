@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, CalendarBlank, Clock, Receipt, ShieldCheck } from "@phosphor-icons/react/ssr";
+import { ArrowRight, CalendarBlank, Clock, Receipt, ShieldCheck, Star } from "@phosphor-icons/react/ssr";
+import { ReviewForm } from "@/components/account/review-form";
 import { buttonClass, linkClass, secondaryButtonClass } from "@/components/auth/ui";
 import { CurrencySwitcher, checkoutHref } from "@/components/packages/package-list";
 import { Logo } from "@/components/site/brand";
@@ -16,6 +17,12 @@ import {
   type PaymentTone,
 } from "@/lib/account/overview";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
+import {
+  ownReviewStatusText,
+  sortReviewsNewestFirst,
+  type OwnReview,
+  type ReviewablePeriod,
+} from "@/lib/reviews/eligibility";
 import type { PackageInfo } from "@/lib/packages/mapping";
 
 const card = "rounded-3xl border border-blue-900/10 bg-white p-6 sm:p-8";
@@ -319,6 +326,49 @@ export function PaymentHistory({ payments }: { payments: AccountPayment[] }) {
           </table>
         </div>
       )}
+    </section>
+  );
+}
+
+function Stars({ rating }: { rating: number }) {
+  return (
+    <span className="flex gap-0.5 text-gold-500" role="img" aria-label={`${rating} out of 5 stars`}>
+      {Array.from({ length: 5 }, (_, i) => (
+        <Star key={i} aria-hidden weight={i < rating ? "fill" : "regular"} className={`size-5 ${i < rating ? "" : "text-blue-900/25"}`} />
+      ))}
+    </span>
+  );
+}
+
+// After a package has ended the patient may leave one review for it (rating + short text). It is shown on the
+// public site only after an admin approved it. Hidden while there is nothing to review and no review yet.
+export function ReviewSection({ toReview, reviews }: { toReview: ReviewablePeriod | null; reviews: OwnReview[] }) {
+  if (!toReview && reviews.length === 0) return null;
+  return (
+    <section aria-labelledby="review-heading" className="flex flex-col gap-4">
+      <h2 id="review-heading" className={sectionTitle}>
+        {toReview ? "How was our service?" : "Your reviews"}
+      </h2>
+      {toReview ? (
+        <div className={`${card} flex flex-col gap-6`}>
+          <p className="text-lg text-blue-900/80">
+            Your package <strong className="font-semibold text-blue-900">{toReview.packageName ?? ""}</strong> ended on{" "}
+            {formatAccountDate(toReview.endsAt)}. Your review helps other people decide. It takes one minute.
+          </p>
+          <ReviewForm key={toReview.id} periodId={toReview.id} />
+        </div>
+      ) : null}
+      {reviews.length > 0 ? (
+        <ul className="flex flex-col gap-3">
+          {sortReviewsNewestFirst(reviews).map((r) => (
+            <li key={r.id} className={`${card} flex flex-col gap-3`}>
+              <Stars rating={r.rating} />
+              <p className="whitespace-pre-line break-words text-lg text-blue-900">{r.body}</p>
+              <p className="text-base text-blue-900/75">{ownReviewStatusText(r.status)}</p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

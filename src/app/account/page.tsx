@@ -11,10 +11,12 @@ import {
   PaymentHistory,
   PeriodHistory,
   PhoneNotice,
+  ReviewSection,
 } from "@/components/account/overview";
 import { FormMessage } from "@/components/auth/ui";
 import { getAccountOverview, type AccountOverview } from "@/lib/account/data";
 import { accessSummary, pickAccountCurrency } from "@/lib/account/overview";
+import { pickPeriodToReview } from "@/lib/reviews/eligibility";
 import { countryFromHeaders, currencyForCountry } from "@/lib/currency/suggest";
 import { getActivePackages } from "@/lib/packages/queries";
 import type { PackageInfo } from "@/lib/packages/mapping";
@@ -52,6 +54,7 @@ async function AccountContent({ searchParams }: { searchParams: SearchParams }) 
   const currency = pickAccountCurrency(currencyParam, overview.payments, currencyForCountry(countryFromHeaders(h)));
   const now = currentTimeMs();
   const summary = accessSummary(overview.periods, now);
+  const toReview = pickPeriodToReview(overview.periods, overview.reviews, now);
 
   return (
     <>
@@ -59,6 +62,7 @@ async function AccountContent({ searchParams }: { searchParams: SearchParams }) 
       {phone === "verified" ? <FormMessage kind="info">Phone verified</FormMessage> : null}
       <AccessCard summary={summary} />
       {overview.phoneVerified ? null : <PhoneNotice />}
+      <ReviewSection toReview={toReview} reviews={overview.reviews} />
       <ExtraPackages packages={packages} currency={currency} hasActive={summary.state === "active"} />
       <PeriodHistory periods={overview.periods} now={now} />
       <PaymentHistory payments={overview.payments} />

@@ -125,3 +125,22 @@ address is a 404 for them), active admins read drafts too and are the only ones 
 Inactive staff see nothing. Search runs in the app over the rows RLS returns (`src/lib/handbook/search.ts`), so the
 migration adds no function. Optional starter drafts: `supabase/seed/handbook_starter.sql` (unpublished, never
 overwrites an existing article). Tests: `supabase/tests/handbook.test.ts`.
+
+## Patient reviews
+`20260101002100_reviews.sql` adds `public.reviews` (rating 1-5, text up to 600 characters, status
+`pending | approved | rejected`). Flow: the patient writes from `/account` once a service period has ended, an admin
+approves or rejects it at `/panel/yorumlar`, approved ones appear on the home page.
+- **Writing:** patients insert with their own session, sending only `service_period_id`, `rating` and `body` (column
+  grant). A `BEFORE INSERT` trigger sets `contact_id` from the period, forces `status = 'pending'` and computes
+  `display_name` from `contacts.full_name` (`review_display_name`: "ayşe nur kaya" -> "Ayşe K."). The insert policy
+  then checks that the period is the caller's own, the contact is not anonymized and the period has ended
+  (`status = 'completed'` or `ends_at <= now()`). One review per period (`unique(service_period_id)`).
+- **Reading:** a patient reads their own reviews; active admins read all. Employees see none. `anon` has no table
+  privilege: the site reads `public_reviews(p_limit)` (`SECURITY DEFINER`, capped at 50), which returns only id,
+  rating, text, short name and approval date. The full name and phone never leave the database.
+- **Moderation:** admins may update only `status` (column grant + admin policy); a trigger records `reviewed_at`
+  and `reviewed_by`. A published review can be taken down by rejecting it.
+- **Deletion:** anonymizing a contact (account deletion, retention) deletes their reviews (trigger on
+  `contacts.anonymized_at`); hard-deleted contacts cascade.
+- The short name is a snapshot taken when the review is written; a later name change does not update it.
+Tests: `supabase/tests/reviews.test.ts`.
