@@ -27,6 +27,9 @@ create index reviews_contact_idx on public.reviews (contact_id);
 create index reviews_status_reviewed_idx on public.reviews (status, reviewed_at desc);
 
 -- "ayşe kaya" -> "Ayşe K.", "Ayşe Nur Kaya" -> "Ayşe K.", "Ayşe" -> "Ayşe", null/blank -> null.
+-- Parts are split on whitespace (including no-break spaces), punctuation such as , . ; / _ and digits, so a name
+-- typed as "Ayşe.Kaya" or "Kaya,Ayşe" can never come out whole. Hyphens and apostrophes stay inside a part
+-- ("Mary-Jane O'Brien" -> "Mary-Jane O."). The admin sees the resulting name before approving.
 -- Only the first letter of each part is upper-cased, with an explicit map so the result does not depend on the
 -- database locale. The site is in English for people abroad, so 'i' becomes 'I' (not the Turkish 'İ').
 create function public.review_display_name(p_full_name text) returns text
@@ -37,8 +40,11 @@ declare
   v_last text;
   lower_chars constant text := 'abcçdefgğhıijklmnoöpqrsştuüvwxyzâîûáàäåãéèêëíìïóòôõúùñ';
   upper_chars constant text := 'ABCÇDEFGĞHIIJKLMNOÖPQRSŞTUÜVWXYZÂÎÛÁÀÄÅÃÉÈÊËÍÌÏÓÒÔÕÚÙÑ';
+  sep constant text := '[\s,;:./\\|()\[\]{}"_+*&@#0-9\u00a0\u2007\u202f]+';
+  v_clean text;
 begin
-  v_parts := regexp_split_to_array(btrim(coalesce(p_full_name, '')), '\s+');
+  v_clean := regexp_replace(coalesce(p_full_name, ''), '^' || sep || '|' || sep || '$', '', 'g');
+  v_parts := regexp_split_to_array(v_clean, sep);
   if v_parts is null or v_parts[1] = '' then
     return null;
   end if;
