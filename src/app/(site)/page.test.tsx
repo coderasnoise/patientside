@@ -6,6 +6,8 @@ vi.mock("@/components/site/package-teaser", () => ({
   PackageTeaserSkeleton: () => null,
 }));
 
+vi.mock("@/components/site/reviews", () => ({ HomeReviews: () => null }));
+
 import Home from "./page";
 
 describe("Home page", () => {

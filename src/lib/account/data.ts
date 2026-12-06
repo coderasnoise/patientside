@@ -1,5 +1,7 @@
 import "server-only";
 import { isCurrencyCode } from "@/lib/money";
+import { listOwnReviews } from "@/lib/reviews/data";
+import type { OwnReview } from "@/lib/reviews/eligibility";
 import { createClient } from "@/lib/supabase/server";
 import type { AccountPayment, AccountPeriod } from "./overview";
 
@@ -8,6 +10,8 @@ export type AccountOverview = {
   phoneVerified: boolean;
   periods: AccountPeriod[];
   payments: AccountPayment[];
+  /** The patient's own reviews (reviews_select_own). */
+  reviews: OwnReview[];
 };
 
 type PkgRel = { name: string | null } | Array<{ name: string | null }> | null;
@@ -32,9 +36,9 @@ export async function getAccountOverview(): Promise<AccountOverview | null> {
   if (error) throw error;
 
   const base = { email: user.email ?? "", phoneVerified: Boolean(contact?.phone_verified_at) };
-  if (!contact) return { ...base, periods: [], payments: [] };
+  if (!contact) return { ...base, periods: [], payments: [], reviews: [] };
 
-  const [periodsRes, paymentsRes] = await Promise.all([
+  const [periodsRes, paymentsRes, reviews] = await Promise.all([
     supabase
       .from("service_periods")
       .select("id, starts_at, ends_at, status, packages(name)")
@@ -45,12 +49,14 @@ export async function getAccountOverview(): Promise<AccountOverview | null> {
       .select("id, amount_minor, currency, status, disputed, created_at, paid_at, packages(name)")
       .eq("contact_id", contact.id)
       .order("created_at", { ascending: false }),
+    listOwnReviews(supabase, contact.id),
   ]);
   if (periodsRes.error) throw periodsRes.error;
   if (paymentsRes.error) throw paymentsRes.error;
 
   return {
     ...base,
+    reviews,
     periods: (periodsRes.data ?? []).map((r) => ({
       id: r.id,
       packageName: pkgName(r.packages as PkgRel),

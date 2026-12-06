@@ -6,6 +6,7 @@ import { FormMessage } from "@/components/auth/ui";
 import { BrandSymbol } from "@/components/site/brand";
 import { PackageTeaser, PackageTeaserSkeleton } from "@/components/site/package-teaser";
 import { Reveal } from "@/components/site/reveal";
+import { HomeReviews } from "@/components/site/reviews";
 import { TaglineReveal } from "@/components/site/tagline-reveal";
 import { container, eyebrow, focusRing, primaryCta, secondaryCta } from "@/components/site/ui";
 import { FAQ_ITEMS } from "@/lib/site/faq";
@@ -253,6 +254,11 @@ export default function Home({ searchParams }: { searchParams?: SearchParams }) 
           </Reveal>
         </div>
       </section>
+
+      {/* Reviews (approved in the panel; the section is hidden while there are none) */}
+      <Suspense fallback={null}>
+        <HomeReviews />
+      </Suspense>
 
       {/* Packages */}
       <section aria-labelledby="packages-title" id="packages" className={`${container} scroll-mt-28 py-12 sm:py-24`}>

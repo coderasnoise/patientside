@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildMenuItems, isMenuItemActive } from "./menu";
 
 describe("buildMenuItems", () => {
-  it("admins see the numbers, team and content pages", () => {
+  it("admins see the numbers, team, content and review pages", () => {
     expect(buildMenuItems("admin")).toEqual([
       { href: "/panel", label: "Genel Bakış" },
       { href: "/panel/hastalar", label: "Hastalar" },
@@ -10,6 +10,7 @@ describe("buildMenuItems", () => {
       { href: "/panel/rakamlar", label: "Rakamlar" },
       { href: "/panel/ekip", label: "Ekip" },
       { href: "/panel/icerik", label: "İçerik" },
+      { href: "/panel/yorumlar", label: "Yorumlar" },
       { href: "/panel/guvenlik", label: "Güvenlik" },
     ]);
   });
@@ -24,6 +25,7 @@ describe("buildMenuItems", () => {
     expect(items.map((i) => i.href)).toEqual(["/panel", "/panel/hastalar", "/panel/rehber", "/panel/guvenlik"]);
     expect(items.some((i) => i.href.startsWith("/panel/icerik"))).toBe(false);
     expect(items.some((i) => i.href.startsWith("/panel/rakamlar"))).toBe(false);
+    expect(items.some((i) => i.href.startsWith("/panel/yorumlar"))).toBe(false);
   });
 });
 
